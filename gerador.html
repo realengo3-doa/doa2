@@ -388,12 +388,22 @@ function parseCsv(text) {
   return rows;
 }
 function lerLinks(rows) {
+  let ents = [];
   const h = rows.findIndex((r) => r.some((c) => norm(c).trim() === 'CAMINHO'));
-  if (h < 0) throw new Error('Na planilha de links não encontrei a coluna CAMINHO. Confira se escolheu a planilha de LINKS gerada pelo script.');
-  const head = rows[h].map((c) => norm(c).trim());
-  const cP = head.indexOf('CAMINHO'), cL = head.indexOf('LINK');
-  let ents = rows.slice(h + 1).map((r) => ({ p: String(r[cP] || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''), u: String(r[cL] || '').trim() }))
-    .filter((e) => e.p && /^https:\/\//.test(e.u));
+  if (h >= 0) {
+    const head = rows[h].map((c) => norm(c).trim());
+    const cP = head.indexOf('CAMINHO'), cL = head.findIndex((c) => c.startsWith('LINK'));
+    ents = rows.slice(h + 1).map((r) => ({ p: String(r[cP] || ''), u: String(r[cL] || '').trim() }));
+  } else {
+    // sem cabeçalho reconhecido: descobre sozinho a coluna do link (https://…) e a do caminho (…/arquivo.docx)
+    for (const r of rows) {
+      const u = r.find((c) => /^https:\/\//i.test(String(c).trim()));
+      const p = r.find((c) => /\//.test(String(c)) && /\.(docx|pdf|mp4|m4v|mov|webm)$/i.test(String(c).trim()) && !/^https?:/i.test(String(c)));
+      if (u && p) ents.push({ p: String(p), u: String(u).trim() });
+    }
+    if (!ents.length) throw new Error('Não encontrei caminhos e links nessa planilha. Escolha a DOA_II_2026_LINKS.csv gerada pelo script do a-Shell.');
+  }
+  ents = ents.map((e) => ({ p: e.p.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim(), u: e.u })).filter((e) => e.p && /^https:\/\//.test(e.u));
   const firsts = new Set(ents.map((e) => e.p.split('/')[0]));
   if (firsts.size === 1 && ents.every((e) => e.p.includes('/')) && /DOA/i.test([...firsts][0])) { const cut = [...firsts][0].length + 1; ents.forEach((e) => { e.p = e.p.slice(cut); }); }
   return ents.filter((e) => !/^_SISTEMA(\/|$)/i.test(e.p));
@@ -415,7 +425,8 @@ $('gerar').onclick = async () => {
     let linhas;
     if (/\.xlsx?$/i.test(fl.name)) {
       const wb = XLSX.read(new Uint8Array(await fl.arrayBuffer()), { type: 'array' });
-      linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+      linhas = [];
+      for (const sn of wb.SheetNames) linhas.push(...XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: '' }));
     } else linhas = parseCsv(await fl.text());
     const ents = lerLinks(linhas).filter((e) => !oculto(e.p, R.ocultos));
     if (!ents.length) throw new Error('A planilha de links não tem nenhum link válido.');
