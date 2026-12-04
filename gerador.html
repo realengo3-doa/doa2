@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Gerador do portal DOA II 2026</title>
+<title>Gerador do portal DOA · Realengo III</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--azul:#0B2E59;--ouro:#C9A227;--borda:#d8dee8;--suave:#5b6675}
@@ -39,7 +39,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
 </style>
 </head>
 <body>
-<header><b>Gerador do portal · DOA II 2026</b><span>Tudo acontece neste aparelho: as planilhas não são enviadas a lugar nenhum.</span></header>
+<header><b>Gerador do portal DOA · Campus Realengo III</b><span>Tudo acontece neste aparelho: as planilhas não são enviadas a lugar nenhum.</span></header>
 <main>
   <div class="card">
     <h2>1. Planilha de links</h2>
@@ -52,7 +52,9 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     <input type="file" id="fAcessos">
   </div>
   <div class="card">
-    <h2>3. Endereço do portal</h2>
+    <h2>3. Documento e endereço do portal</h2>
+    <div class="dica">Nome do documento (aparece no portal e nos bilhetes). Ex.: DOA I · Parte 1 · 2027</div>
+    <input type="text" id="docNome" value="DOA II 2026" style="margin-bottom:10px">
     <div class="dica">É o endereço que vai nos bilhetes. Já vem preenchido com o endereço desta página.</div>
     <input type="text" id="url">
   </div>
@@ -89,7 +91,7 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
 &lt;meta charset="utf-8"&gt;
 &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
 &lt;meta name="robots" content="noindex, nofollow"&gt;
-&lt;title&gt;DOA II 2026 · Colégio Pedro II · Campus Realengo III&lt;/title&gt;
+&lt;title&gt;__DOC__ · Colégio Pedro II · Campus Realengo III&lt;/title&gt;
 &lt;style&gt;
 :root{--azul:#0B2E59;--azul2:#163f75;--ouro:#C9A227;--ouro-claro:#f3e7bd;--fundo:#f4f6fa;--texto:#1c2430;--suave:#5b6675;--borda:#d8dee8}
 *{box-sizing:border-box}html,body{margin:0}
@@ -151,6 +153,7 @@ footer i{display:block;margin-top:2px}
   &lt;div class="tit" id="tit"&gt;
     &lt;h1&gt;Sistema de visualização dos Documentos Oficiais de Avaliação&lt;/h1&gt;
     &lt;div class="ei"&gt;na Educação Infantil&lt;/div&gt;
+    &lt;div class="ei" style="margin-top:4px"&gt;__DOC__&lt;/div&gt;
     &lt;div class="beta"&gt;piloto · versão beta&lt;/div&gt;
     &lt;div class="inst"&gt;Colégio Pedro II&lt;/div&gt;
     &lt;div class="campus"&gt;Campus Realengo III&lt;/div&gt;
@@ -587,7 +590,8 @@ $('gerar').onclick = async () => {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       D.p = [[b64(iv), b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(pt)))))]];
     }
-    HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D));
+    const docNome = esc($('docNome').value.trim() || 'DOA');
+    HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D)).split('__DOC__').join(docNome);
     $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` +
       (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
     relatorio(porTurma, capa);
@@ -631,7 +635,7 @@ $('imprimir').onclick = () => {
   let h = '';
   for (const tt of turmas) for (const k of R.turmas[tt]) {
     if (!k.ativo || !k.codigo || (a && k.login !== a)) continue;
-    h += `<div class="b"><div class="h">Colégio Pedro II · Campus Realengo III<br><b>DOA II 2026 · Acesso dos responsáveis</b></div>
+    h += `<div class="b"><div class="h">Colégio Pedro II · Campus Realengo III<br><b>${esc($('docNome').value.trim() || 'DOA')} · Acesso dos responsáveis</b></div>
       <div class="n">${esc(k.nome)}</div><div class="t">Turma ${esc(tt)}</div>
       <table><tr><td>Site</td><td class="u"><b>${esc(site.replace(/^https?:\/\//, ''))}</b></td></tr>
       <tr><td>Matrícula</td><td><b class="m">${esc(k.login)}</b></td></tr>
