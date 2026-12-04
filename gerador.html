@@ -516,7 +516,8 @@ function oculto(p, lista) {
   const n = norm(p), parts = n.split('/');
   return lista.some((e) => n === e || n.startsWith(e + '/') || (!e.includes('/') && parts.includes(e)));
 }
-const b64 = (u8) => btoa(String.fromCharCode(...u8));
+// converte em blocos: evita estourar a pilha com conteúdos grandes (acesso PROFESSOR)
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
 
 $('gerar').onclick = async () => {
   try {
