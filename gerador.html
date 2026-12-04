@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gerador do portal DOA II 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--azul:#0B2E59;--ouro:#C9A227;--borda:#d8dee8;--suave:#5b6675}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#f4f6fa;color:#1c2430}
+header{background:var(--azul);color:#fff;border-bottom:4px solid var(--ouro);padding:14px 18px}
+header b{display:block}header span{font-size:.85rem;opacity:.85}
+main{max-width:820px;margin:0 auto;padding:18px 14px 60px}
+.card{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{margin:0 0 6px;font-size:1.05rem;color:var(--azul)}
+.dica{font-size:.85rem;color:var(--suave);line-height:1.45}
+input[type=text]{width:100%;font-size:1rem;padding:10px;border:1px solid var(--borda);border-radius:8px}
+input[type=file]{font-size:1rem;margin-top:8px}
+.btn{appearance:none;border:1px solid var(--azul);background:var(--azul);color:#fff;border-radius:8px;padding:11px 14px;font-size:.95rem;font-weight:600;cursor:pointer;margin:8px 8px 0 0}
+.btn.ouro{background:var(--ouro);border-color:var(--ouro);color:#1c1c1c}
+.btn.sec{background:#fff;color:var(--azul)}
+.btn:disabled{opacity:.45}
+select{font-size:1rem;padding:8px;border-radius:8px;border:1px solid var(--borda);margin-top:8px;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px solid var(--borda);padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f8;color:var(--azul)}
+.ok{color:#17663a;font-weight:700}.nao{color:#a12;font-weight:700}
+#prog{font-weight:600;margin-top:8px}
+#bilhetes{display:none}
+@media print{
+  body{background:#fff} header,main{display:none!important} #bilhetes{display:block!important}
+  @page{size:A4;margin:10mm}
+}
+.g{display:grid;grid-template-columns:1fr 1fr}
+.b{border:1px dashed #888;padding:12px 14px;height:66mm;page-break-inside:avoid;break-inside:avoid;font-family:Arial,sans-serif}
+.b .h{font-size:10px;color:#0B2E59;border-bottom:2px solid #C9A227;padding-bottom:4px;margin-bottom:6px}
+.b .n{font-weight:700;font-size:13px}.b .t{font-size:11px;color:#555;margin-bottom:6px}
+.b table{border:0;width:auto;font-size:12px}.b td{border:0;padding:2px 8px 2px 0}
+.b .c{font-size:18px;letter-spacing:2px;font-family:monospace}.b .m{font-family:monospace;font-size:14px}.b .u{font-size:11px;word-break:break-all}.b .i{font-size:9.5px;color:#444;margin-top:6px}
+</style>
+</head>
+<body>
+<header><b>Gerador do portal · DOA II 2026</b><span>Tudo acontece neste aparelho: as planilhas não são enviadas a lugar nenhum.</span></header>
+<main>
+  <div class="card">
+    <h2>1. Planilha de links</h2>
+    <div class="dica">Escolha <b>DOA_II_2026_LINKS</b> (.csv ou .xlsx) (pasta _SISTEMA no OneDrive, ou a cópia na pasta do a-Shell).</div>
+    <input type="file" id="fLinks">
+  </div>
+  <div class="card">
+    <h2>2. Planilha de acessos</h2>
+    <div class="dica">Escolha <b>DOA_II_2026_ACESSOS.xlsx</b>.</div>
+    <input type="file" id="fAcessos">
+  </div>
+  <div class="card">
+    <h2>3. Endereço do portal</h2>
+    <div class="dica">É o endereço que vai nos bilhetes. Já vem preenchido com o endereço desta página.</div>
+    <input type="text" id="url">
+    <button class="btn" id="gerar">Gerar portal</button>
+    <div id="prog"></div>
+  </div>
+  <div class="card" id="saida" hidden>
+    <h2>4. Pronto</h2>
+    <div class="dica">Baixe o <b>index.html</b> e envie ao GitHub (substituindo o anterior). Em 1 ou 2 minutos o portal estará atualizado.</div>
+    <button class="btn ouro" id="baixar">⬇ Baixar index.html</button>
+    <button class="btn sec" id="testar">Testar antes de publicar</button>
+    <h2 style="margin-top:18px">Bilhetes (login e senha)</h2>
+    <select id="selTurma"></select> <select id="selAluno"></select><br>
+    <button class="btn" id="imprimir">🖨 Imprimir / salvar PDF</button>
+    <h2 style="margin-top:18px">Conferência</h2>
+    <div id="rel"></div>
+  </div>
+</main>
+<div id="bilhetes"><div class="g" id="bg"></div></div>
+<textarea id="tpl" hidden>&lt;!doctype html&gt;
+&lt;html lang="pt-BR"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;meta name="robots" content="noindex, nofollow"&gt;
+&lt;title&gt;DOA II 2026 · Colégio Pedro II · Campus Realengo III&lt;/title&gt;
+&lt;style&gt;
+:root{--azul:#0B2E59;--azul2:#163f75;--ouro:#C9A227;--ouro-claro:#f3e7bd;--fundo:#f4f6fa;--texto:#1c2430;--suave:#5b6675;--borda:#d8dee8}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);background:var(--fundo);min-height:100vh;display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+.topo{background:var(--azul);color:#fff;border-bottom:4px solid var(--ouro)}
+.topo .w{max-width:760px;margin:0 auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.topo b{display:block}.topo span{font-size:.85rem;opacity:.85}
+main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:20px 14px}
+.tit{text-align:center;margin:6px 0 20px}
+.tit h1{font-size:1.1rem;line-height:1.35;margin:0 0 6px;color:var(--azul);text-transform:uppercase;letter-spacing:.02em}
+.tit .ei{color:var(--azul);font-weight:600}
+.tit .beta{display:inline-block;margin-top:6px;background:var(--ouro-claro);color:#6b5410;border-radius:99px;font-size:.78rem;padding:3px 10px;font-weight:600}
+.tit .inst{margin-top:12px;font-weight:700}.tit .campus{color:var(--suave)}
+.card{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:22px 20px;box-shadow:0 2px 10px rgba(11,46,89,.06)}
+form.card{max-width:440px;margin:0 auto}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.dica{font-size:.82rem;color:var(--suave);margin-top:5px}
+.mat{display:flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.mat span{background:#eef2f8;color:var(--azul);font-weight:700;padding:12px;font-size:1.1rem}
+input{font-size:1.1rem;padding:12px;border:1px solid var(--borda);border-radius:8px;width:100%;letter-spacing:.08em;font-family:inherit}
+.mat input{border:0;border-radius:0}
+input:focus{outline:2px solid var(--ouro);outline-offset:1px}
+.btn{appearance:none;border:1px solid var(--azul);background:var(--azul);color:#fff;border-radius:10px;padding:13px 16px;font-size:1rem;font-weight:600;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;line-height:1.25}
+.btn:hover{background:var(--azul2)}
+.btn.claro{background:transparent;border-color:rgba(255,255,255,.6);width:auto;padding:8px 12px;font-size:.9rem}
+.btn.off{background:#eef0f3;border-color:#d4d8de;color:#7a828e;cursor:default}
+.btn.acess{background:#fff;color:var(--azul);border:2px dashed var(--azul2)}
+.btn small{font-weight:400;opacity:.85;font-size:.8rem;white-space:nowrap}
+form .btn{justify-content:center;margin-top:20px}
+.erro{background:#fdecec;color:#8a1c1c;border-radius:8px;padding:10px 12px;margin-top:14px;font-size:.92rem;display:none}
+h2{margin:0;color:var(--azul);font-size:1.25rem}
+.turma{color:var(--suave);margin-top:2px}
+.profs{list-style:none;padding:0;margin:14px 0 0;font-size:.9rem;display:grid;gap:6px}
+.profs b{display:block;color:var(--azul);font-size:.75rem;text-transform:uppercase;letter-spacing:.03em}
+.sec{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);margin:22px 0 8px;font-weight:700}
+.lista{display:grid;gap:8px}
+.grupo{display:grid;gap:6px}
+.aviso{font-size:.85rem;color:var(--suave);margin-top:16px;line-height:1.45}
+footer{text-align:center;font-size:.75rem;color:var(--suave);padding:18px 12px 24px;border-top:1px solid var(--borda);background:#fff}
+footer i{display:block;margin-top:2px}
+[hidden]{display:none!important}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;header class="topo"&gt;&lt;div class="w"&gt;&lt;div&gt;&lt;b&gt;Colégio Pedro II&lt;/b&gt;&lt;span&gt;Campus Realengo III · Educação Infantil&lt;/span&gt;&lt;/div&gt;&lt;button class="btn claro" id="sair" hidden&gt;Sair&lt;/button&gt;&lt;/div&gt;&lt;/header&gt;
+&lt;main&gt;
+  &lt;div class="tit" id="tit"&gt;
+    &lt;h1&gt;Sistema de visualização dos Documentos Oficiais de Avaliação&lt;/h1&gt;
+    &lt;div class="ei"&gt;na Educação Infantil&lt;/div&gt;
+    &lt;div class="beta"&gt;piloto · versão beta&lt;/div&gt;
+    &lt;div class="inst"&gt;Colégio Pedro II&lt;/div&gt;
+    &lt;div class="campus"&gt;Campus Realengo III&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;form class="card" id="f" autocomplete="off" novalidate&gt;
+    &lt;label for="mat"&gt;Número da matrícula da criança&lt;/label&gt;
+    &lt;div class="mat"&gt;&lt;span&gt;M1&lt;/span&gt;&lt;input id="mat" inputmode="numeric" maxlength="7" placeholder="0000000"&gt;&lt;/div&gt;
+    &lt;div class="dica"&gt;Digite só os 7 números que vêm depois de M1.&lt;/div&gt;
+    &lt;label for="cod"&gt;Código de acesso&lt;/label&gt;
+    &lt;input id="cod" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" style="text-transform:uppercase;font-family:ui-monospace,Menlo,monospace"&gt;
+    &lt;div class="dica"&gt;Está no bilhete entregue pela escola.&lt;/div&gt;
+    &lt;div class="erro" id="erro" role="alert"&gt;&lt;/div&gt;
+    &lt;button class="btn" id="ok" type="submit"&gt;Acessar documentos&lt;/button&gt;
+  &lt;/form&gt;
+
+  &lt;section id="res" hidden&gt;
+    &lt;div class="card"&gt;
+      &lt;h2 id="nome"&gt;&lt;/h2&gt;
+      &lt;div class="turma" id="turma"&gt;&lt;/div&gt;
+      &lt;ul class="profs" id="profs"&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;div class="sec"&gt;Documentos da avaliação&lt;/div&gt;
+    &lt;div class="lista" id="docs"&gt;&lt;/div&gt;
+    &lt;div id="acessWrap" hidden&gt;&lt;div class="sec"&gt;Acessibilidade (NAPNE)&lt;/div&gt;&lt;div class="lista" id="acess"&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;p class="aviso"&gt;Cada documento abre numa nova aba, só para leitura. Para guardar uma cópia, use a opção de baixar do próprio visualizador.&lt;br&gt;Os documentos que ainda não foram publicados aparecem em cinza e serão liberados em breve.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;footer&gt;Sistema criado pelo Professor Arthur Cordeiro – Departamento de Artes Visuais&lt;i&gt;em fase de testes&lt;/i&gt;&lt;/footer&gt;
+&lt;script&gt;
+const D = __DADOS__;
+const $ = (id) =&gt; document.getElementById(id);
+const b64 = (s) =&gt; Uint8Array.from(atob(s), (c) =&gt; c.charCodeAt(0));
+let falhas = 0, esperaAte = 0;
+$('mat').addEventListener('input', () =&gt; { $('mat').value = $('mat').value.toUpperCase().replace(/^M1/, '').replace(/\D/g, '').slice(0, 7); if ($('mat').value.length === 7) $('cod').focus(); });
+$('cod').addEventListener('input', () =&gt; { const v = $('cod').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); $('cod').value = v.length &gt; 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; });
+function erro(t) { $('erro').textContent = t; $('erro').style.display = 'block'; }
+async function abrir(mat, cod) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(mat + '|' + cod), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(D.salt), iterations: D.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  for (const e of D.e) {
+    try { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e[0]) }, key, b64(e[1])); return JSON.parse(new TextDecoder().decode(pt)); } catch (_) {}
+  }
+  return null;
+}
+$('f').addEventListener('submit', async (ev) =&gt; {
+  ev.preventDefault(); $('erro').style.display = 'none';
+  if (Date.now() &lt; esperaAte) return erro('Muitas tentativas. Aguarde um minuto e tente de novo.');
+  const mat = 'M1' + $('mat').value, cod = $('cod').value.replace(/[^A-Z0-9]/g, '');
+  if (mat.length !== 9 || cod.length !== 8) return erro('Digite os 7 números da matrícula e o código de 8 caracteres.');
+  if (!window.crypto || !crypto.subtle) return erro('Seu navegador não é compatível. Atualize o navegador e tente novamente.');
+  $('ok').disabled = true; $('ok').textContent = 'Verificando…';
+  let x = null; try { x = await abrir(mat, cod); } catch (_) {}
+  $('ok').disabled = false; $('ok').textContent = 'Acessar documentos';
+  if (!x) { if (++falhas &gt;= 5) { esperaAte = Date.now() + 60000; falhas = 0; } return erro('Matrícula ou código não conferem. Confira o bilhete e tente novamente.'); }
+  mostrar(x);
+});
+function el(tag, attrs, txt) { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt !== undefined) e.textContent = txt; return e; }
+function botao(rotulo, url, extra, cls) {
+  if (!url) { const d = el('div', { class: 'btn off' }); d.append(el('span', {}, rotulo), el('small', {}, 'ainda não disponível')); return d; }
+  const a = el('a', { class: 'btn ' + (cls || ''), href: url, target: '_blank', rel: 'noopener noreferrer' });
+  a.append(el('span', {}, rotulo), el('small', {}, extra || 'abrir ↗'));
+  return a;
+}
+function mostrar(x) {
+  $('f').hidden = true; $('tit').hidden = true; $('res').hidden = false; $('sair').hidden = false;
+  $('nome').textContent = x.n; $('turma').textContent = 'Turma ' + x.t;
+  for (const [dep, nomes] of x.p) { const li = el('li'); li.append(el('b', {}, dep), document.createTextNode(nomes)); $('profs').append(li); }
+  for (const c of x.c) {
+    const g = el('div', { class: 'grupo' });
+    if (!c.l.length) g.append(botao(c.t, null));
+    c.l.forEach((f, i) =&gt; g.append(botao(c.t + (c.l.length &gt; 1 ? ` · parte ${i + 1}` : ''), f.u)));
+    x.a.filter((a) =&gt; a.d === c.s).forEach((a) =&gt; g.append(botao((a.v ? '▶ Libras · ' : '♿ Acessível · ') + c.t, a.u, 'abrir ↗', 'acess')));
+    $('docs').append(g);
+  }
+  const soltos = x.a.filter((a) =&gt; !a.d);
+  if (soltos.length) { $('acessWrap').hidden = false; soltos.forEach((a) =&gt; $('acess').append(botao((a.v ? '▶ ' : '♿ ') + a.t, a.u, 'abrir ↗', 'acess'))); }
+  window.scrollTo(0, 0);
+}
+$('sair').onclick = () =&gt; location.reload();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<script>
+const DEPTS = ['DEI', 'DAV', 'DEF', 'DEM', 'DIED']; // ordem de exibição dos capítulos
+const NAPNE = 'NAPNE';
+const DEFAULT_NAMES = {
+  DEI: 'Departamento de Educação Infantil',
+  DAV: 'Departamento de Artes Visuais',
+  DEF: 'Departamento de Educação Física',
+  DEM: 'Departamento de Educação Musical',
+  DIED: 'Departamento de Informática Educativa',
+  NAPNE: 'Núcleo de Atendimento às Pessoas com Necessidades Específicas',
+};
+const DOC_EXT = /\.(docx|pdf)$/i;
+const VIDEO_EXT = /\.(mp4|m4v|mov|webm)$/i;
+const PARTICLES = new Set(['DE', 'DA', 'DO', 'DOS', 'DAS', 'E', 'D']);
+const GENERIC = new Set(['DOA', 'II', 'I', '2026', 'AVALIACAO', 'RELATORIO', 'DOCUMENTO', 'OFICIAL', 'FINAL', 'TURMA', 'T', 'GRUPAMENTO', 'GRUPO', 'G', 'GIII', 'GIV', 'GV', 'III', 'IV', 'V', 'COLETIVO', 'COLETIVA', 'INDIVIDUAL', 'LIBRAS', 'VIDEO', 'VIDEOS', 'PARTE', 'ACESSIBILIDADE', 'VERSAO', 'REV', 'CORRIGIDO', 'CORRIGIDA', 'MANHA', 'TARDE', 'COPIA', 'COPY']);
+
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const tokens = (s) => norm(s).split(/[^A-Z0-9]+/).filter(Boolean);
+const stripExt = (n) => n.replace(/\.[^.]+$/, '');
+
+function lev1(a, b) { // distância de edição <= 1?
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+
+// ---------- Código de acesso: MESMA conta da fórmula da planilha ----------
+const ALFA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CA = [811, 709, 953, 617, 883, 743, 971, 661], CB = [937, 601, 827, 769, 991, 673, 859, 733];
+const CC = [104729, 130363, 155921, 181081, 206407, 231841, 257591, 283009], CD = [877, 947, 739, 821, 997, 683, 919, 757];
+function codeFromKeys(k1, k2, s) {
+  let out = '';
+  for (let i = 0; i < 8; i++) { const u = (k1 * CA[i] + s * CB[i] + CC[i]) % 1000003; const v = (u * CD[i] + k2) % 1000033; out += ALFA[v % 31]; }
+  return out;
+}
+
+// ---------- Planilha ----------
+function cellStr(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+
+function parseRoster(buf) {
+  const wb = XLSX.read(buf, { type: 'array' });
+  const students = new Map(); // login -> {...}
+  const turmas = {};
+  let deptNames = { ...DEFAULT_NAMES };
+  const teachers = {}; // turma -> {SIGLA: 'nomes'}
+  const ocultos = [];   // aba OCULTOS: caminhos, nomes de arquivo ou de pasta que ficam escondidos
+  for (const sheetName of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: false, defval: '' });
+    if (/OCULT/i.test(sheetName)) {
+      for (const r of rows) { const v = cellStr(r[0]).replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''); if (v && !/^(CAMINHO|ARQUIVO|OCULT|ESCREVA|EX\.?:)/i.test(v)) ocultos.push(norm(v)); }
+      continue;
+    }
+    if (/PROFESSOR/i.test(sheetName)) {
+      const h = rows.findIndex((r) => r.some((c) => norm(c).trim() === 'TURMA'));
+      if (h < 0) continue;
+      // cabeçalhos "DEI 1", "DEI 2"… (ou só "DEI"): a sigla é a primeira palavra
+      const head = rows[h].map((c) => (tokens(c)[0] || ''));
+      let start = h + 1;
+      if (rows[start] && /NOME COMPLETO/.test(norm(rows[start][0]))) {
+        const seen = new Set();
+        head.forEach((s, i) => { const v = cellStr(rows[start][i]); if (DEFAULT_NAMES[s] && v && !seen.has(s)) { deptNames[s] = v; seen.add(s); } });
+        start++;
+      }
+      const tcol = head.indexOf('TURMA');
+      for (const r of rows.slice(start)) {
+        const t = (cellStr(r[tcol]).match(/\d+/) || [])[0];
+        if (!t) continue;
+        const acc = {};
+        head.forEach((s, i) => {
+          const v = cellStr(r[i]);
+          if (DEFAULT_NAMES[s] && v && !/^EX\.?:/i.test(v)) (acc[s] = acc[s] || []).push(...v.split(';').map((x) => x.trim()).filter(Boolean));
+        });
+        teachers[t] = {};
+        for (const [s, arr] of Object.entries(acc)) teachers[t][s] = arr.join('; ');
+      }
+      continue;
+    }
+    const tm = sheetName.match(/(\d+)/);
+    if (!tm) continue;
+    const turma = tm[1];
+    const h = rows.findIndex((r) => r.some((c) => /^LOGIN\b/.test(norm(c).trim()) && String(c).length < 40));
+    if (h < 0) continue;
+    const head = rows[h].map(norm);
+    const col = (re) => head.findIndex((c) => re.test(c));
+    const cNome = col(/^NOME$|^NOME DA CRIANCA|^NOME DO ALUNO/), cLogin = col(/^LOGIN/), cAlias = col(/NOME NOS ARQUIVOS|APELIDO/), cAtivo = col(/ACESSO LIBERADO|^ATIVO/), cVer = col(/VERSAO/);
+    const cNum = col(/N. DA SENHA|NUMERO DA SENHA|^N DA SENHA/), cCod = col(/^CODIGO/), cK1 = col(/^CHAVE A/), cK2 = col(/^CHAVE B/);
+    turmas[turma] = [];
+    for (const r of rows.slice(h + 1)) {
+      const login = norm(cellStr(r[cLogin])).replace(/\s/g, '');
+      const nome = cellStr(r[cNome]);
+      if (!/^M1\d{7}$/.test(login) || !nome) continue;
+      const ativo = cAtivo < 0 || !/^N/.test(norm(cellStr(r[cAtivo])));
+      const versao = cVer >= 0 ? (parseInt(cellStr(r[cVer]), 10) || 1) : 1;
+      // código: o valor que a planilha mostra; se não houver, a mesma conta feita aqui
+      let codigo = cCod >= 0 ? cellStr(r[cCod]).toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+      const k1 = cK1 >= 0 ? parseInt(cellStr(r[cK1]).replace(/\D/g, ''), 10) : NaN, k2 = cK2 >= 0 ? parseInt(cellStr(r[cK2]).replace(/\D/g, ''), 10) : NaN;
+      const num = cNum >= 0 ? parseInt(cellStr(r[cNum]).replace(/\D/g, ''), 10) : NaN;
+      if (codigo.length !== 8 && k1 && k2 && num) codigo = codeFromKeys(k1, k2, num);
+      const st = { turma, nome, login, versao, codigo: codigo.length === 8 ? codigo : '', alias: cAlias >= 0 ? cellStr(r[cAlias]) : '', ativo };
+      students.set(login, st);
+      turmas[turma].push(st);
+    }
+  }
+  return { students, turmas, deptNames, teachers, ocultos };
+}
+
+// ---------- Associação de arquivos ----------
+function childTokens(st) {
+  const s = new Set(tokens(st.nome).filter((t) => !PARTICLES.has(t)));
+  tokens(st.alias).forEach((t) => s.add(t));
+  return s;
+}
+
+function leftoverTokens(fileName, turma) {
+  const drop = new Set([...GENERIC, ...DEPTS, NAPNE, turma, 'T' + turma, 'TURMA' + turma]);
+  return tokens(stripExt(fileName)).filter((t) => !drop.has(t) && !PARTICLES.has(t) && !/^\d{1,4}$/.test(t));
+}
+
+// Retorna {type:'individual', login} | {type:'coletivo'} | {type:'nao-associado', motivo}
+function classifyFile(fileName, turma, kids) {
+  const raw = norm(fileName);
+  const byMat = kids.find((k) => raw.includes(k.login));
+  if (byMat) return { type: 'individual', login: byMat.login };
+  const left = leftoverTokens(fileName, turma);
+  if (!left.length) return { type: 'coletivo' };
+  const scored = kids.map((k) => {
+    const ct = childTokens(k);
+    let sc = 0;
+    for (const t of left) {
+      if (ct.has(t)) sc += 1;
+      else if (t.length >= 4 && [...ct].some((c) => c.length >= 4 && lev1(c, t))) sc += 0.75;
+    }
+    return { k, sc };
+  }).sort((a, b) => b.sc - a.sc);
+  const best = scored[0], second = scored[1];
+  if (!best || best.sc < 1) return { type: 'nao-associado', motivo: 'nenhuma criança da turma com esse nome' };
+  if (second && second.sc === best.sc) return { type: 'nao-associado', motivo: `nome ambíguo (${best.k.nome} / ${second.k.nome})` };
+  return { type: 'individual', login: best.k.login };
+}
+
+function deptOfName(name, deptNames) {
+  const tk = tokens(name);
+  if (tk.includes(NAPNE)) return NAPNE;
+  for (const d of DEPTS) if (tk.includes(d)) return d;
+  const n = norm(name);
+  for (const d of DEPTS) if (n.includes(norm(deptNames[d]))) return d;
+  return null;
+}
+
+
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('url').value = location.href.replace(/[^/]*$/, '');
+let R = null, HTML = null;
+
+function parseCsv(text) {
+  const rows = []; let row = [], f = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',' || ch === ';') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function lerLinks(rows) {
+  const h = rows.findIndex((r) => r.some((c) => norm(c).trim() === 'CAMINHO'));
+  if (h < 0) throw new Error('Na planilha de links não encontrei a coluna CAMINHO. Confira se escolheu a planilha de LINKS gerada pelo script.');
+  const head = rows[h].map((c) => norm(c).trim());
+  const cP = head.indexOf('CAMINHO'), cL = head.indexOf('LINK');
+  let ents = rows.slice(h + 1).map((r) => ({ p: String(r[cP] || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''), u: String(r[cL] || '').trim() }))
+    .filter((e) => e.p && /^https:\/\//.test(e.u));
+  const firsts = new Set(ents.map((e) => e.p.split('/')[0]));
+  if (firsts.size === 1 && ents.every((e) => e.p.includes('/')) && /DOA/i.test([...firsts][0])) { const cut = [...firsts][0].length + 1; ents.forEach((e) => { e.p = e.p.slice(cut); }); }
+  return ents.filter((e) => !/^_SISTEMA(\/|$)/i.test(e.p));
+}
+function oculto(p, lista) {
+  if (!lista || !lista.length) return false;
+  const n = norm(p), parts = n.split('/');
+  return lista.some((e) => n === e || n.startsWith(e + '/') || (!e.includes('/') && parts.includes(e)));
+}
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+
+$('gerar').onclick = async () => {
+  try {
+    const fl = $('fLinks').files[0], fa = $('fAcessos').files[0];
+    if (!fl || !fa) return alert('Escolha as duas planilhas (passos 1 e 2).');
+    $('gerar').disabled = true; $('prog').textContent = 'Lendo planilhas…';
+    R = parseRoster(new Uint8Array(await fa.arrayBuffer()));
+    // aceita a planilha de links em .csv ou em .xlsx
+    let linhas;
+    if (/\.xlsx?$/i.test(fl.name)) {
+      const wb = XLSX.read(new Uint8Array(await fl.arrayBuffer()), { type: 'array' });
+      linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+    } else linhas = parseCsv(await fl.text());
+    const ents = lerLinks(linhas).filter((e) => !oculto(e.p, R.ocultos));
+    if (!ents.length) throw new Error('A planilha de links não tem nenhum link válido.');
+    const capa = ents.find((e) => !e.p.includes('/') && DOC_EXT.test(e.p) && norm(e.p).includes('CAPA_MASTER'));
+    // organiza por turma e departamento
+    const porTurma = {};
+    for (const e of ents) {
+      const parts = e.p.split('/'); if (parts.length < 3) continue;
+      const turma = (norm(parts[0]).match(/\d+/) || [])[0]; if (!turma || !R.turmas[turma]) continue;
+      const d = deptOfName(parts[1], R.deptNames); if (!d) continue;
+      const nome = parts[parts.length - 1]; if (!(DOC_EXT.test(nome) || VIDEO_EXT.test(nome)) || nome.startsWith('~$')) continue;
+      const kids = R.turmas[turma];
+      let cls = classifyFile(nome, turma, kids);
+      if (d === NAPNE && cls.type === 'coletivo') cls = { type: 'nao-associado', motivo: 'arquivo do NAPNE sem o nome da criança' };
+      const napne = d === NAPNE || tokens(nome).includes(NAPNE);
+      const ref = d === NAPNE ? deptOfName(nome.replace(/NAPNE/ig, ''), R.deptNames) : d;
+      ((porTurma[turma] = porTurma[turma] || {})[d] = porTurma[turma][d] || { files: [] }).files.push({ nome, u: e.u, cls, napne, ref });
+    }
+    for (const t in porTurma) for (const d in porTurma[t]) porTurma[t][d].files.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
+    // criptografia: uma chave por (matrícula + código)
+    const salt = crypto.getRandomValues(new Uint8Array(16)), IT = 210000;
+    const enc = new TextEncoder(), entradas = [], semCodigo = [];
+    const alunos = [...R.students.values()];
+    let n = 0;
+    for (const st of alunos) {
+      n++; if (n % 5 === 0) { $('prog').textContent = `Protegendo os dados… ${n}/${alunos.length}`; await new Promise((r) => setTimeout(r)); }
+      if (!st.ativo) continue;
+      if (!st.codigo) { semCodigo.push(st.nome); continue; }
+      const tree = porTurma[st.turma] || {};
+      const mine = (f) => (f.cls.type === 'individual' && f.cls.login === st.login) || f.cls.type === 'coletivo';
+      const c = [{ s: 'CAPA', t: 'Capa e apresentação', l: capa ? [{ u: capa.u }] : [] }];
+      for (const d of DEPTS) c.push({ s: d, t: R.deptNames[d], l: (tree[d] ? tree[d].files : []).filter((f) => mine(f) && !f.napne && DOC_EXT.test(f.nome)).map((f) => ({ u: f.u })) });
+      const a = [];
+      for (const d in tree) for (const f of tree[d].files) if (f.napne && mine(f)) a.push({ t: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' '), u: f.u, d: f.ref && f.ref !== NAPNE ? f.ref : null, v: VIDEO_EXT.test(f.nome) });
+      const prof = R.teachers[st.turma] || {};
+      const p = [...DEPTS, NAPNE].filter((d) => prof[d]).map((d) => [R.deptNames[d], prof[d].split(';').map((x) => x.trim()).filter(Boolean).join(', ')]);
+      const dados = { n: st.nome, t: st.turma, p, c, a };
+      const base = await crypto.subtle.importKey('raw', enc.encode(st.login + '|' + st.codigo), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(dados))));
+      entradas.push([b64(iv), b64(ct)]);
+    }
+    for (let i = entradas.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [entradas[i], entradas[j]] = [entradas[j], entradas[i]]; }
+    const D = { salt: b64(salt), it: IT, e: entradas };
+    HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D));
+    $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
+    relatorio(porTurma, capa);
+    bilhetesUI();
+    $('saida').hidden = false; $('saida').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) { console.error(e); alert('Erro: ' + e.message); $('prog').textContent = ''; }
+  $('gerar').disabled = false;
+};
+
+function relatorio(porTurma, capa) {
+  let h = `<p>Capa master: ${capa ? '<span class="ok">encontrada</span>' : '<span class="nao">não encontrada</span>'}</p>`;
+  h += '<table><tr><th>Turma</th><th>Crianças</th>' + [...DEPTS, NAPNE].map((d) => `<th>${d}</th>`).join('') + '</tr>';
+  const prob = [];
+  for (const t of Object.keys(R.turmas).sort((a, b) => a - b)) {
+    const tree = porTurma[t] || {};
+    h += `<tr><td><b>${t}</b></td><td>${R.turmas[t].length}</td>`;
+    for (const d of [...DEPTS, NAPNE]) {
+      const x = tree[d];
+      if (!x) { h += '<td>—</td>'; continue; }
+      const ind = x.files.filter((f) => f.cls.type === 'individual').length, col = x.files.filter((f) => f.cls.type === 'coletivo').length;
+      h += `<td>${ind} indiv.<br>${col} colet.</td>`;
+      x.files.filter((f) => f.cls.type === 'nao-associado').forEach((f) => prob.push(`Turma ${t} · ${d} · ${f.nome} — ${f.cls.motivo}`));
+      if (d !== NAPNE && !col) { const faltam = R.turmas[t].filter((k) => !x.files.some((f) => f.cls.login === k.login)); if (faltam.length) prob.push(`Turma ${t} · ${d}: sem arquivo de ${faltam.map((k) => k.nome).join(', ')}`); }
+    }
+    h += '</tr>';
+  }
+  h += '</table><p class="dica">— = pasta ainda não existe (o responsável vê o botão em cinza). colet. = arquivo sem nome de criança, vale para a turma toda.</p>';
+  if (prob.length) h += '<p class="nao">Para conferir:</p><ul class="dica">' + prob.map((p) => `<li>${esc(p)}</li>`).join('') + '</ul><p class="dica">Arquivos não associados não aparecem para ninguém. Corrija o nome no OneDrive, rode o script do a-Shell de novo e gere o portal outra vez.</p>';
+  $('rel').innerHTML = h;
+}
+
+function bilhetesUI() {
+  const st = $('selTurma'); st.innerHTML = '<option value="">Todas as turmas</option>' + Object.keys(R.turmas).sort((a, b) => a - b).map((t) => `<option>${t}</option>`).join('');
+  const sa = $('selAluno');
+  const fill = () => { const t = st.value; const list = t ? R.turmas[t] : []; sa.innerHTML = '<option value="">' + (t ? 'Toda a turma' : '—') + '</option>' + list.map((k) => `<option value="${esc(k.login)}">${esc(k.nome)}</option>`).join(''); sa.disabled = !t; };
+  st.onchange = fill; fill();
+}
+$('imprimir').onclick = () => {
+  const t = $('selTurma').value, a = $('selAluno').value, site = $('url').value.trim();
+  const turmas = t ? [t] : Object.keys(R.turmas).sort((x, y) => x - y);
+  let h = '';
+  for (const tt of turmas) for (const k of R.turmas[tt]) {
+    if (!k.ativo || !k.codigo || (a && k.login !== a)) continue;
+    h += `<div class="b"><div class="h">Colégio Pedro II · Campus Realengo III<br><b>DOA II 2026 · Acesso dos responsáveis</b></div>
+      <div class="n">${esc(k.nome)}</div><div class="t">Turma ${esc(tt)}</div>
+      <table><tr><td>Site</td><td class="u"><b>${esc(site.replace(/^https?:\/\//, ''))}</b></td></tr>
+      <tr><td>Matrícula</td><td><b class="m">${esc(k.login)}</b></td></tr>
+      <tr><td>Código</td><td><b class="c">${esc(k.codigo.slice(0, 4) + '-' + k.codigo.slice(4))}</b></td></tr></table>
+      <div class="i">Abra o site, digite a matrícula e o código. O código é pessoal: não compartilhe.</div></div>`;
+  }
+  $('bg').innerHTML = h; window.print();
+};
+$('baixar').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([HTML], { type: 'text/html' }));
+  a.download = 'index.html'; document.body.append(a); a.click(); a.remove();
+};
+$('testar').onclick = () => { const w = window.open(URL.createObjectURL(new Blob([HTML], { type: 'text/html' })), '_blank'); if (!w) alert('Permita janelas pop-up para testar.'); };
+</script>
+</body>
+</html>
