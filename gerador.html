@@ -55,11 +55,23 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     <h2>3. Endereço do portal</h2>
     <div class="dica">É o endereço que vai nos bilhetes. Já vem preenchido com o endereço desta página.</div>
     <input type="text" id="url">
+  </div>
+  <div class="card">
+    <h2>4. Acesso PROFESSOR</h2>
+    <div class="dica">Um login e uma senha únicos para todos os professores. Quem entrar com eles vê a página de qualquer criança. Use uma senha forte (no mínimo 10 caracteres) e repasse só aos professores.</div>
+    <label class="dica" for="profL" style="display:block;margin-top:8px">Login</label>
+    <input type="text" id="profL" value="professor" autocapitalize="none">
+    <label class="dica" for="profS" style="display:block;margin-top:8px">Senha</label>
+    <input type="text" id="profS" autocapitalize="none" autocomplete="off" placeholder="mínimo 10 caracteres">
+    <button class="btn sec" id="sugerir" type="button">Sugerir senha forte</button>
+    <div class="dica" style="margin-top:6px">Anote o login e a senha: eles não ficam guardados em lugar nenhum. Para trocar a senha, gere o portal de novo.</div>
+  </div>
+  <div class="card">
     <button class="btn" id="gerar">Gerar portal</button>
     <div id="prog"></div>
   </div>
   <div class="card" id="saida" hidden>
-    <h2>4. Pronto</h2>
+    <h2>5. Pronto</h2>
     <div class="dica">Baixe o <b>index.html</b> e envie ao GitHub (substituindo o anterior). Em 1 ou 2 minutos o portal estará atualizado.</div>
     <button class="btn ouro" id="baixar">⬇ Baixar index.html</button>
     <button class="btn sec" id="testar">Testar antes de publicar</button>
@@ -107,6 +119,17 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 .btn.acess{background:#fff;color:var(--azul);border:2px dashed var(--azul2)}
 .btn small{font-weight:400;opacity:.85;font-size:.8rem;white-space:nowrap}
 form .btn{justify-content:center;margin-top:20px}
+.link{color:var(--azul2);font-weight:600}
+.info{margin-top:18px;font-size:.88rem;line-height:1.5;color:#33404f}
+.info h3{margin:14px 0 4px;color:var(--azul);font-size:.95rem}
+.info ul{margin:6px 0;padding-left:18px}.info li{margin:3px 0}
+.info .cred{margin:0;color:var(--azul)}
+.btn.sec{background:#fff;color:var(--azul);justify-content:center;margin-top:12px}
+.btn.sec:hover{background:#eef2f8}
+.btn.voltar{background:#fff;color:var(--azul);justify-content:center;margin-bottom:12px}
+details.t{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+details.t summary{font-weight:700;color:var(--azul);cursor:pointer}
+details.t a{display:block;padding:7px 2px;color:var(--azul2);border-bottom:1px solid #eef1f5;cursor:pointer;text-decoration:none}
 .erro{background:#fdecec;color:#8a1c1c;border-radius:8px;padding:10px 12px;margin-top:14px;font-size:.92rem;display:none}
 h2{margin:0;color:var(--azul);font-size:1.25rem}
 .turma{color:var(--suave);margin-top:2px}
@@ -144,7 +167,42 @@ footer i{display:block;margin-top:2px}
     &lt;button class="btn" id="ok" type="submit"&gt;Acessar documentos&lt;/button&gt;
   &lt;/form&gt;
 
+  &lt;form class="card" id="fp" autocomplete="off" novalidate hidden&gt;
+    &lt;h2 style="font-size:1.05rem"&gt;Acesso PROFESSOR&lt;/h2&gt;
+    &lt;div class="dica"&gt;Exclusivo para os professores do Campus Realengo III.&lt;/div&gt;
+    &lt;label for="pl"&gt;Login&lt;/label&gt;
+    &lt;input id="pl" autocapitalize="none" autocorrect="off" spellcheck="false" style="letter-spacing:0"&gt;
+    &lt;label for="ps"&gt;Senha&lt;/label&gt;
+    &lt;input id="ps" type="password" style="letter-spacing:0"&gt;
+    &lt;div class="erro" id="erroP" role="alert"&gt;&lt;/div&gt;
+    &lt;button class="btn" id="okP" type="submit"&gt;Entrar como professor&lt;/button&gt;
+  &lt;/form&gt;
+
+  &lt;div id="inicio"&gt;
+    &lt;p style="text-align:center;margin:14px 0 0"&gt;&lt;a href="#" id="troca" class="link"&gt;Acesso PROFESSOR&lt;/a&gt;&lt;/p&gt;
+    &lt;div class="card info"&gt;
+      &lt;p class="cred"&gt;Sistema criado pelo &lt;b&gt;Professor Arthur Cordeiro&lt;/b&gt; – Departamento de Artes Visuais.&lt;/p&gt;
+      &lt;h3&gt;Privacidade e proteção de dados&lt;/h3&gt;
+      &lt;p&gt;Este sistema segue os princípios da Lei Geral de Proteção de Dados Pessoais (LGPD – Lei nº 13.709/2018):&lt;/p&gt;
+      &lt;ul&gt;
+        &lt;li&gt;cada família acessa &lt;b&gt;somente&lt;/b&gt; os documentos da própria criança, com a matrícula e um código de acesso pessoal entregue pela escola;&lt;/li&gt;
+        &lt;li&gt;as informações das crianças ficam &lt;b&gt;criptografadas&lt;/b&gt; nesta página e só podem ser abertas com a matrícula e o código corretos;&lt;/li&gt;
+        &lt;li&gt;não há cadastro, não usamos cookies e não coletamos dados de quem acessa;&lt;/li&gt;
+        &lt;li&gt;os documentos são usados exclusivamente para o acompanhamento pedagógico da criança.&lt;/li&gt;
+      &lt;/ul&gt;
+      &lt;p&gt;O código de acesso é pessoal: não o compartilhe. Em caso de dúvida, procure a coordenação do Campus Realengo III.&lt;/p&gt;
+      &lt;a class="btn sec" href="https://www.cp2.g12.br/" target="_blank" rel="noopener"&gt;Acessar o site do Colégio Pedro II ↗&lt;/a&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;section id="lista" hidden&gt;
+    &lt;div class="card"&gt;&lt;h2&gt;Acesso PROFESSOR&lt;/h2&gt;&lt;div class="turma"&gt;Escolha a turma e a criança para ver a página exatamente como a família vê.&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="sec"&gt;Turmas&lt;/div&gt;
+    &lt;div id="turmas"&gt;&lt;/div&gt;
+  &lt;/section&gt;
+
   &lt;section id="res" hidden&gt;
+    &lt;button class="btn voltar" id="voltar" hidden&gt;← Voltar à lista de turmas&lt;/button&gt;
     &lt;div class="card"&gt;
       &lt;h2 id="nome"&gt;&lt;/h2&gt;
       &lt;div class="turma" id="turma"&gt;&lt;/div&gt;
@@ -165,11 +223,11 @@ let falhas = 0, esperaAte = 0;
 $('mat').addEventListener('input', () =&gt; { $('mat').value = $('mat').value.toUpperCase().replace(/^M1/, '').replace(/\D/g, '').slice(0, 7); if ($('mat').value.length === 7) $('cod').focus(); });
 $('cod').addEventListener('input', () =&gt; { const v = $('cod').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); $('cod').value = v.length &gt; 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; });
 function erro(t) { $('erro').textContent = t; $('erro').style.display = 'block'; }
-async function abrir(mat, cod) {
+async function abrir(mat, cod, lista) {
   const enc = new TextEncoder();
   const base = await crypto.subtle.importKey('raw', enc.encode(mat + '|' + cod), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(D.salt), iterations: D.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  for (const e of D.e) {
+  for (const e of (lista || D.e)) {
     try { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e[0]) }, key, b64(e[1])); return JSON.parse(new TextDecoder().decode(pt)); } catch (_) {}
   }
   return null;
@@ -186,6 +244,32 @@ $('f').addEventListener('submit', async (ev) =&gt; {
   if (!x) { if (++falhas &gt;= 5) { esperaAte = Date.now() + 60000; falhas = 0; } return erro('Matrícula ou código não conferem. Confira o bilhete e tente novamente.'); }
   mostrar(x);
 });
+// acesso PROFESSOR
+let PROF = null;
+$('troca').onclick = (ev) =&gt; { ev.preventDefault(); const p = $('fp').hidden; $('fp').hidden = !p; $('f').hidden = p; $('troca').textContent = p ? 'Sou responsável' : 'Acesso PROFESSOR'; };
+$('fp').addEventListener('submit', async (ev) =&gt; {
+  ev.preventDefault(); $('erroP').style.display = 'none';
+  if (Date.now() &lt; esperaAte) { $('erroP').textContent = 'Muitas tentativas. Aguarde um minuto.'; $('erroP').style.display = 'block'; return; }
+  const l = $('pl').value.trim().toLowerCase(), s = $('ps').value;
+  if (!l || !s || !D.p) { $('erroP').textContent = 'Login ou senha não conferem.'; $('erroP').style.display = 'block'; return; }
+  $('okP').disabled = true; $('okP').textContent = 'Verificando…';
+  let x = null; try { x = await abrir('PROFESSOR|' + l, s, D.p); } catch (_) {}
+  $('okP').disabled = false; $('okP').textContent = 'Entrar como professor';
+  if (!x) { if (++falhas &gt;= 5) { esperaAte = Date.now() + 60000; falhas = 0; } $('erroP').textContent = 'Login ou senha não conferem.'; $('erroP').style.display = 'block'; return; }
+  PROF = x; listaTurmas();
+});
+function listaTurmas() {
+  for (const id of ['f', 'fp', 'tit', 'inicio', 'res']) $(id).hidden = true;
+  $('lista').hidden = false; $('sair').hidden = false;
+  const box = $('turmas'); box.innerHTML = '';
+  for (const t of PROF.t) {
+    const d = el('details', { class: 't' }); d.append(el('summary', {}, `Turma ${t.t} · ${t.a.length} crianças`));
+    t.a.forEach((c) =&gt; { const a = el('a', { href: '#' }, c.n); a.onclick = (ev) =&gt; { ev.preventDefault(); mostrar(c, true); }; d.append(a); });
+    box.append(d);
+  }
+  window.scrollTo(0, 0);
+}
+$('voltar').onclick = () =&gt; listaTurmas();
 function el(tag, attrs, txt) { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt !== undefined) e.textContent = txt; return e; }
 function comParam(u, k, v) { try { const x = new URL(u); x.searchParams.set(k, v); return x.toString(); } catch (_) { return u; } }
 // abre no navegador (web=1) e oferece o visualizador online como alternativa (o app do Word não o intercepta)
@@ -203,8 +287,11 @@ function botao(rotulo, f, sub, cls) {
   }
   return box;
 }
-function mostrar(x) {
-  $('f').hidden = true; $('tit').hidden = true; $('res').hidden = false; $('sair').hidden = false;
+function mostrar(x, prof) {
+  for (const id of ['f', 'fp', 'tit', 'inicio', 'lista']) $(id).hidden = true;
+  $('res').hidden = false; $('sair').hidden = false; $('voltar').hidden = !prof;
+  for (const id of ['profs', 'docs', 'acess']) $(id).innerHTML = '';
+  $('acessWrap').hidden = true;
   $('nome').textContent = x.n; $('turma').textContent = 'Turma ' + x.t;
   for (const [dep, nomes] of x.p) { const li = el('li'); li.append(el('b', {}, dep), document.createTextNode(nomes)); $('profs').append(li); }
   for (const c of x.c) {
@@ -381,7 +468,12 @@ function deptOfName(name, deptNames) {
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-$('url').value = location.href.replace(/[^/]*$/, '');
+$('url').value = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+$('sugerir').onclick = () => {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const r = crypto.getRandomValues(new Uint32Array(12));
+  $('profS').value = Array.from(r, (n) => A[n % A.length]).join('');
+};
 let R = null, HTML = null;
 
 function parseCsv(text) {
@@ -430,6 +522,8 @@ $('gerar').onclick = async () => {
   try {
     const fl = $('fLinks').files[0], fa = $('fAcessos').files[0];
     if (!fl || !fa) return alert('Escolha as duas planilhas (passos 1 e 2).');
+    const profL = $('profL').value.trim().toLowerCase(), profS = $('profS').value;
+    if (profS && profS.length < 10) return alert('A senha do professor precisa ter pelo menos 10 caracteres (ou deixe em branco para não criar o acesso).');
     $('gerar').disabled = true; $('prog').textContent = 'Lendo planilhas…';
     R = parseRoster(new Uint8Array(await fa.arrayBuffer()));
     // aceita a planilha de links em .csv ou em .xlsx
@@ -459,7 +553,7 @@ $('gerar').onclick = async () => {
     for (const t in porTurma) for (const d in porTurma[t]) porTurma[t][d].files.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
     // criptografia: uma chave por (matrícula + código)
     const salt = crypto.getRandomValues(new Uint8Array(16)), IT = 210000;
-    const enc = new TextEncoder(), entradas = [], semCodigo = [];
+    const enc = new TextEncoder(), entradas = [], semCodigo = [], porProf = {};
     const alunos = [...R.students.values()];
     let n = 0;
     for (const st of alunos) {
@@ -475,6 +569,7 @@ $('gerar').onclick = async () => {
       const prof = R.teachers[st.turma] || {};
       const p = [...DEPTS, NAPNE].filter((d) => prof[d]).map((d) => [R.deptNames[d], prof[d].split(';').map((x) => x.trim()).filter(Boolean).join(', ')]);
       const dados = { n: st.nome, t: st.turma, p, c, a };
+      (porProf[st.turma] = porProf[st.turma] || []).push(dados);
       const base = await crypto.subtle.importKey('raw', enc.encode(st.login + '|' + st.codigo), 'PBKDF2', false, ['deriveKey']);
       const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
       const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -483,8 +578,17 @@ $('gerar').onclick = async () => {
     }
     for (let i = entradas.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [entradas[i], entradas[j]] = [entradas[j], entradas[i]]; }
     const D = { salt: b64(salt), it: IT, e: entradas };
+    if (profL && profS) {
+      $('prog').textContent = 'Criando o acesso PROFESSOR…';
+      const pt = { t: Object.keys(porProf).sort((a, b) => a - b).map((t) => ({ t, a: porProf[t] })) };
+      const base = await crypto.subtle.importKey('raw', enc.encode('PROFESSOR|' + profL + '|' + profS), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      D.p = [[b64(iv), b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(pt)))))]];
+    }
     HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D));
-    $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
+    $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` +
+      (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
     relatorio(porTurma, capa);
     bilhetesUI();
     $('saida').hidden = false; $('saida').scrollIntoView({ behavior: 'smooth' });
