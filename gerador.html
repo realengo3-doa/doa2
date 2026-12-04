@@ -115,6 +115,7 @@ h2{margin:0;color:var(--azul);font-size:1.25rem}
 .sec{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);margin:22px 0 8px;font-weight:700}
 .lista{display:grid;gap:8px}
 .grupo{display:grid;gap:6px}
+.alt{font-size:.8rem;color:var(--azul2);padding:0 4px 4px;text-decoration:underline}
 .aviso{font-size:.85rem;color:var(--suave);margin-top:16px;line-height:1.45}
 footer{text-align:center;font-size:.75rem;color:var(--suave);padding:18px 12px 24px;border-top:1px solid var(--borda);background:#fff}
 footer i{display:block;margin-top:2px}
@@ -186,11 +187,21 @@ $('f').addEventListener('submit', async (ev) =&gt; {
   mostrar(x);
 });
 function el(tag, attrs, txt) { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt !== undefined) e.textContent = txt; return e; }
-function botao(rotulo, url, extra, cls) {
-  if (!url) { const d = el('div', { class: 'btn off' }); d.append(el('span', {}, rotulo), el('small', {}, 'ainda não disponível')); return d; }
-  const a = el('a', { class: 'btn ' + (cls || ''), href: url, target: '_blank', rel: 'noopener noreferrer' });
-  a.append(el('span', {}, rotulo), el('small', {}, extra || 'abrir ↗'));
-  return a;
+function comParam(u, k, v) { try { const x = new URL(u); x.searchParams.set(k, v); return x.toString(); } catch (_) { return u; } }
+// abre no navegador (web=1) e oferece o visualizador online como alternativa (o app do Word não o intercepta)
+function botao(rotulo, f, sub, cls) {
+  const box = el('div', { class: 'grupo' });
+  if (!f) { const d = el('div', { class: 'btn off' }); d.append(el('span', {}, rotulo), el('small', {}, 'ainda não disponível')); box.append(d); return box; }
+  const a = el('a', { class: 'btn ' + (cls || ''), href: comParam(f.u, 'web', '1'), target: '_blank', rel: 'noopener noreferrer' });
+  const t = el('span', {}); t.append(document.createTextNode(rotulo));
+  if (sub) { t.append(el('br')); t.append(el('small', { style: 'opacity:.8' }, sub)); }
+  a.append(t, el('small', {}, 'abrir ↗'));
+  box.append(a);
+  if (/\.(docx?|pptx?|xlsx?)$/i.test(f.k || '')) {
+    const alt = el('a', { class: 'alt', href: 'https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(comParam(f.u, 'download', '1')), target: '_blank', rel: 'noopener noreferrer' }, 'Abriu o app do Word ou não carregou? Toque aqui para ver no navegador');
+    box.append(alt);
+  }
+  return box;
 }
 function mostrar(x) {
   $('f').hidden = true; $('tit').hidden = true; $('res').hidden = false; $('sair').hidden = false;
@@ -199,12 +210,12 @@ function mostrar(x) {
   for (const c of x.c) {
     const g = el('div', { class: 'grupo' });
     if (!c.l.length) g.append(botao(c.t, null));
-    c.l.forEach((f, i) =&gt; g.append(botao(c.t + (c.l.length &gt; 1 ? ` · parte ${i + 1}` : ''), f.u)));
-    x.a.filter((a) =&gt; a.d === c.s).forEach((a) =&gt; g.append(botao((a.v ? '▶ Libras · ' : '♿ Acessível · ') + c.t, a.u, 'abrir ↗', 'acess')));
+    c.l.forEach((f) =&gt; g.append(botao(c.t, f, c.l.length &gt; 1 ? f.n : '')));
+    x.a.filter((a) =&gt; a.d === c.s).forEach((a) =&gt; g.append(botao((a.v ? '▶ Libras · ' : '♿ Acessível · ') + c.t, { u: a.u, k: a.k }, a.t, 'acess')));
     $('docs').append(g);
   }
   const soltos = x.a.filter((a) =&gt; !a.d);
-  if (soltos.length) { $('acessWrap').hidden = false; soltos.forEach((a) =&gt; $('acess').append(botao((a.v ? '▶ ' : '♿ ') + a.t, a.u, 'abrir ↗', 'acess'))); }
+  if (soltos.length) { $('acessWrap').hidden = false; soltos.forEach((a) =&gt; $('acess').append(botao((a.v ? '▶ ' : '♿ ') + a.t, { u: a.u, k: a.k }, '', 'acess'))); }
   window.scrollTo(0, 0);
 }
 $('sair').onclick = () =&gt; location.reload();
@@ -457,10 +468,10 @@ $('gerar').onclick = async () => {
       if (!st.codigo) { semCodigo.push(st.nome); continue; }
       const tree = porTurma[st.turma] || {};
       const mine = (f) => (f.cls.type === 'individual' && f.cls.login === st.login) || f.cls.type === 'coletivo';
-      const c = [{ s: 'CAPA', t: 'Capa e apresentação', l: capa ? [{ u: capa.u }] : [] }];
-      for (const d of DEPTS) c.push({ s: d, t: R.deptNames[d], l: (tree[d] ? tree[d].files : []).filter((f) => mine(f) && !f.napne && DOC_EXT.test(f.nome)).map((f) => ({ u: f.u })) });
+      const c = [{ s: 'CAPA', t: 'Capa e apresentação', l: capa ? [{ u: capa.u, k: capa.p }] : [] }];
+      for (const d of DEPTS) c.push({ s: d, t: R.deptNames[d], l: (tree[d] ? tree[d].files : []).filter((f) => mine(f) && !f.napne && DOC_EXT.test(f.nome)).map((f) => ({ u: f.u, k: f.nome, n: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' ') })) });
       const a = [];
-      for (const d in tree) for (const f of tree[d].files) if (f.napne && mine(f)) a.push({ t: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' '), u: f.u, d: f.ref && f.ref !== NAPNE ? f.ref : null, v: VIDEO_EXT.test(f.nome) });
+      for (const d in tree) for (const f of tree[d].files) if (f.napne && mine(f)) a.push({ t: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' '), u: f.u, k: f.nome, d: f.ref && f.ref !== NAPNE ? f.ref : null, v: VIDEO_EXT.test(f.nome) });
       const prof = R.teachers[st.turma] || {};
       const p = [...DEPTS, NAPNE].filter((d) => prof[d]).map((d) => [R.deptNames[d], prof[d].split(';').map((x) => x.trim()).filter(Boolean).join(', ')]);
       const dados = { n: st.nome, t: st.turma, p, c, a };
