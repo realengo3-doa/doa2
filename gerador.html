@@ -118,6 +118,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 .btn:hover{background:var(--azul2)}
 .btn.claro{background:transparent;border-color:rgba(255,255,255,.6);width:auto;padding:8px 12px;font-size:.9rem}
 .btn.off{background:#eef0f3;border-color:#d4d8de;color:#7a828e;cursor:default}
+.leg{font-size:.82rem;color:#555;margin:2px 6px 8px;line-height:1.35}
 .btn.acess{background:#fff;color:var(--azul);border:2px dashed var(--azul2)}
 .btn small{font-weight:400;opacity:.85;font-size:.8rem;white-space:nowrap}
 form .btn{justify-content:center;margin-top:20px}
@@ -224,6 +225,7 @@ const $ = (id) =&gt; document.getElementById(id);
 const b64 = (s) =&gt; Uint8Array.from(atob(s), (c) =&gt; c.charCodeAt(0));
 let falhas = 0, esperaAte = 0;
 const EXPO_URL = 'https://claude.ai/artifact/63Hq8R8DSHxk6EaCt2Qoab'; // exposição virtual de Artes Visuais (aba do DAV)
+const PORTF_DIED = (t) =&gt; /^(31|32|41|42|43|44|45|46|51|52|53|54)$/.test(String(t)) ? 'https://iedcreir.my.canva.site/turma' + t : ''; // portfólio digital do DIED, um por turma
 $('mat').addEventListener('input', () =&gt; { $('mat').value = $('mat').value.toUpperCase().replace(/^M1/, '').replace(/\D/g, '').slice(0, 7); if ($('mat').value.length === 7) $('cod').focus(); });
 $('cod').addEventListener('input', () =&gt; { const v = $('cod').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); $('cod').value = v.length &gt; 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; });
 function erro(t) { $('erro').textContent = t; $('erro').style.display = 'block'; }
@@ -303,7 +305,8 @@ function mostrar(x, prof) {
     if (!c.l.length) g.append(botao(c.t, null));
     c.l.forEach((f) =&gt; g.append(botao(c.t, f, c.l.length &gt; 1 ? f.n : '')));
     x.a.filter((a) =&gt; a.d === c.s).forEach((a) =&gt; g.append(botao((a.v ? '▶ Libras · ' : '♿ Acessível · ') + c.t, { u: a.u, k: a.k }, a.t, 'acess')));
-    if (c.s === 'DAV' && EXPO_URL) g.append(botao(c.t + ' (Exposição)', { u: EXPO_URL, k: '' }, '', 'expo'));
+    if (c.s === 'DAV' &amp;&amp; EXPO_URL) g.append(botao(c.t + ' (Exposição)', { u: EXPO_URL, k: '' }, '', 'expo'));
+    if (c.s === 'DIED' &amp;&amp; PORTF_DIED(x.t)) { g.append(botao(c.t + ' (Portfólio digital)', { u: PORTF_DIED(x.t), k: '' }, '', 'expo')); g.append(el('p', { class: 'leg' }, 'O login e a senha de acesso ao portfólio digital do DIED estão no relatório do DIED.')); }
     $('docs').append(g);
   }
   const soltos = x.a.filter((a) =&gt; !a.d);
