@@ -31,6 +31,7 @@ LINK_PASTA = ""          # opcional: cole aqui o link da pasta, se ela não esti
 VALIDADE = "2026-12-31"  # data em que os links expiram ("" = sem prazo, se a política permitir)
 RENOVAR = True           # True: apaga os links "qualquer pessoa" antigos de cada arquivo e cria um novo com a VALIDADE acima
                          # (os links antigos param de funcionar na hora: gere e publique o portal logo em seguida)
+BLOQUEAR_DOWNLOAD = (".pdf", ".docx")  # estes abrem só para leitura, sem baixar nem imprimir; vídeos ficam com link comum
 EXTENSOES = (".docx", ".pdf", ".mp4", ".m4v", ".mov", ".webm")
 SAIDA = "DOA_II_2026_LINKS.csv"
 # =======================================================================
@@ -175,19 +176,34 @@ def apagar_links_anonimos(drive, item_id):
     return apagados
 
 
-def criar_link(drive, item_id):
+SEM_BLOQUEIO = []  # arquivos em que a Microsoft não aceitou o bloqueio de download
+
+
+def _criar(drive, item_id, corpo, versao=GRAPH):
+    try:
+        return graph(f"{versao}/drives/{drive}/items/{item_id}/createLink", "POST", corpo)["link"]["webUrl"]
+    except RuntimeError as e:
+        if corpo.get("expirationDateTime") and "xpiration" in str(e):  # política não aceita prazo: tenta sem
+            corpo = {k: v for k, v in corpo.items() if k != "expirationDateTime"}
+            return graph(f"{versao}/drives/{drive}/items/{item_id}/createLink", "POST", corpo)["link"]["webUrl"]
+        raise
+
+
+def criar_link(drive, item_id, nome=""):
     if RENOVAR:
         apagar_links_anonimos(drive, item_id)
     corpo = {"type": "view", "scope": "anonymous"}
     if VALIDADE:
         corpo["expirationDateTime"] = VALIDADE + "T23:59:59Z"
-    try:
-        return graph(f"/drives/{drive}/items/{item_id}/createLink", "POST", corpo)["link"]["webUrl"]
-    except RuntimeError as e:
-        if VALIDADE and "xpiration" in str(e):  # política não aceita prazo: tenta sem
-            corpo.pop("expirationDateTime")
-            return graph(f"/drives/{drive}/items/{item_id}/createLink", "POST", corpo)["link"]["webUrl"]
-        raise
+    if nome.lower().endswith(BLOQUEAR_DOWNLOAD):
+        bloq = dict(corpo, type="blocksDownload")
+        for versao in (GRAPH, GRAPH.replace("/v1.0", "/beta")):
+            try:
+                return _criar(drive, item_id, bloq, versao)
+            except RuntimeError:
+                pass
+        SEM_BLOQUEIO.append(nome)  # a Microsoft recusou: cria o link comum, só de leitura
+    return _criar(drive, item_id, corpo)
 
 
 def enviar_arquivo(drive, pasta_id, caminho_rel, dados, tipo):
@@ -228,7 +244,7 @@ def main():
             if it["name"].startswith("~$") or not it["name"].lower().endswith(EXTENSOES):
                 continue
             try:
-                link = criar_link(drive, it["id"])
+                link = criar_link(drive, it["id"], it["name"])
                 linhas.append([c, link, it.get("lastModifiedDateTime", ""), it.get("size", 0)])
                 print(f"✔ {len(linhas):4d}  {c}")
             except RuntimeError as e:
@@ -248,6 +264,11 @@ def main():
     print(f"\nPronto: {len(linhas)} links salvos em {SAIDA}")
     if erros:
         print(f"{len(erros)} arquivo(s) com erro — veja as linhas com ✖ acima.")
+    if SEM_BLOQUEIO:
+        print(f"\nATENÇÃO: em {len(SEM_BLOQUEIO)} documento(s) a Microsoft não aceitou bloquear o download;")
+        print("eles ficaram com o link comum (só leitura, mas com botão de baixar). Me avise.")
+    elif any(l[0].lower().endswith(BLOQUEAR_DOWNLOAD) for l in linhas):
+        print("Documentos (PDF/Word) com download bloqueado; vídeos com link comum.")
     publicar_planilhas(drive, raiz["id"], csv_bytes)
 
 
