@@ -143,6 +143,14 @@ h2{margin:0;color:var(--azul);font-size:1.25rem}
 .grupo{display:grid;gap:6px}
 .alt{font-size:.8rem;color:var(--azul2);padding:0 4px 4px;text-decoration:underline}
 .aviso{font-size:.85rem;color:var(--suave);margin-top:16px;line-height:1.45}
+.btn.libras{background:#fff;color:var(--azul);border:2px solid var(--ouro)}
+.btn.libras:hover{background:#fbf6e6}
+.btn.play{background:var(--ouro);border-color:var(--ouro);color:#1c1c1c;justify-content:center}
+.vbox{position:sticky;top:0;z-index:5;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.vbox video{display:block;width:100%;max-height:45vh;background:#000}
+.lvel{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lvel button{appearance:none;border:1px solid var(--borda);background:#fff;color:var(--azul);border-radius:99px;padding:6px 12px;font-size:.85rem;cursor:pointer}
+.lvel button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 footer{text-align:center;font-size:.75rem;color:var(--suave);padding:18px 12px 24px;border-top:1px solid var(--borda);background:#fff}
 footer i{display:block;margin-top:2px}
 [hidden]{display:none!important}
@@ -217,6 +225,17 @@ footer i{display:block;margin-top:2px}
     &lt;div id="acessWrap" hidden&gt;&lt;div class="sec"&gt;Acessibilidade (NAPNE)&lt;/div&gt;&lt;div class="lista" id="acess"&gt;&lt;/div&gt;&lt;/div&gt;
     &lt;p class="aviso"&gt;Cada documento abre numa nova aba, só para leitura. Para guardar uma cópia, use a opção de baixar do próprio visualizador.&lt;br&gt;Os documentos que ainda não foram publicados aparecem em cinza e serão liberados em breve.&lt;/p&gt;
   &lt;/section&gt;
+
+  &lt;section id="leitor" hidden&gt;
+    &lt;button class="btn voltar" id="lvoltar"&gt;← Voltar aos documentos&lt;/button&gt;
+    &lt;div class="card" style="margin-bottom:12px"&gt;&lt;h2 id="ltit"&gt;&lt;/h2&gt;&lt;div class="turma" id="lsub"&gt;&lt;/div&gt;&lt;/div&gt;
+    &lt;div class="vbox"&gt;&lt;video id="lv" controls playsinline preload="metadata"&gt;&lt;/video&gt;&lt;/div&gt;
+    &lt;div class="lvel" id="lvel"&gt;&lt;/div&gt;
+    &lt;div class="erro" id="lerro" role="alert"&gt;&lt;/div&gt;
+    &lt;div class="sec"&gt;Ler o texto junto com o vídeo&lt;/div&gt;
+    &lt;div class="lista" id="lbtns"&gt;&lt;/div&gt;
+    &lt;p class="aviso" id="ldica"&gt;&lt;/p&gt;
+  &lt;/section&gt;
 &lt;/main&gt;
 &lt;footer&gt;Sistema criado pelo Professor Arthur Cordeiro – Departamento de Artes Visuais&lt;i&gt;em fase de testes&lt;/i&gt;&lt;/footer&gt;
 &lt;script&gt;
@@ -265,7 +284,8 @@ $('fp').addEventListener('submit', async (ev) =&gt; {
   PROF = x; listaTurmas();
 });
 function listaTurmas() {
-  for (const id of ['f', 'fp', 'tit', 'inicio', 'res']) $(id).hidden = true;
+  fecharLeitor();
+  for (const id of ['f', 'fp', 'tit', 'inicio', 'res', 'leitor']) $(id).hidden = true;
   $('lista').hidden = false; $('sair').hidden = false;
   const box = $('turmas'); box.innerHTML = '';
   for (const t of PROF.t) {
@@ -293,8 +313,54 @@ function botao(rotulo, f, sub, cls) {
   }
   return box;
 }
+// ---------- Acessibilidade (NAPNE): vídeo em Libras junto com o texto ----------
+// um arquivo do NAPNE vale para um ou mais capítulos (ex.: "CAPA e DEI"); arquivos antigos usam a.d
+const capsDe = (a) =&gt; a.ds || (a.d ? [a.d] : []);
+const podeFlutuar = (v) =&gt; !!((document.pictureInPictureEnabled &amp;&amp; v.requestPictureInPicture) || (v.webkitSupportsPresentationMode &amp;&amp; v.webkitSupportsPresentationMode('picture-in-picture')));
+function flutuar(v) {
+  try {
+    if (document.pictureInPictureEnabled &amp;&amp; v.requestPictureInPicture) { v.requestPictureInPicture().catch(() =&gt; {}); return; }
+    if (v.webkitSupportsPresentationMode &amp;&amp; v.webkitSupportsPresentationMode('picture-in-picture')) v.webkitSetPresentationMode('picture-in-picture');
+  } catch (_) {}
+}
+function fecharLeitor() {
+  const v = $('lv'); if (!v) return;
+  try { v.pause(); } catch (_) {}
+  try { if (document.pictureInPictureElement) document.exitPictureInPicture(); } catch (_) {}
+  try { if (v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline'); } catch (_) {}
+  v.removeAttribute('src'); try { v.load(); } catch (_) {}
+}
+function leitor(c, a, x, prof, todos) {
+  for (const id of ['res', 'lista']) $(id).hidden = true;
+  $('leitor').hidden = false; $('lerro').style.display = 'none';
+  $('lvoltar').onclick = () =&gt; { fecharLeitor(); mostrar(x, prof); };
+  $('ltit').textContent = '🤟 ' + c.t;
+  const outros = capsDe(a).map((s) =&gt; (todos.find((k) =&gt; k.s === s) || {}).t).filter(Boolean);
+  $('lsub').textContent = (outros.length &gt; 1 ? 'Este vídeo em Libras traduz: ' + outros.join(' e ') : 'Tradução em Libras do texto') + ' · ' + x.n;
+  const v = $('lv');
+  v.src = comParam(a.u, 'download', '1');
+  v.onerror = () =&gt; { $('lerro').innerHTML = ''; $('lerro').append(document.createTextNode('O vídeo não carregou aqui. '), el('a', { href: a.u, target: '_blank', rel: 'noopener noreferrer', class: 'link' }, 'Abrir o vídeo em outra aba ↗')); $('lerro').style.display = 'block'; };
+  const vel = $('lvel'); vel.innerHTML = '';
+  [0.75, 1, 1.25].forEach((r) =&gt; { const b = el('button', { type: 'button', class: r === 1 ? 'on' : '' }, 'Velocidade ' + String(r).replace('.', ',') + 'x'); b.onclick = () =&gt; { v.playbackRate = r; [...vel.children].forEach((k) =&gt; k.classList.toggle('on', k === b)); }; vel.append(b); });
+  const box = $('lbtns'); box.innerHTML = '';
+  const pdfs = c.l || [];
+  const flut = podeFlutuar(v);
+  if (pdfs.length) {
+    pdfs.forEach((f) =&gt; {
+      const b = el('a', { class: 'btn play', href: comParam(f.u, 'web', '1'), target: '_blank', rel: 'noopener noreferrer' }, (flut ? '▶ Tocar o vídeo e abrir o texto' : '📄 Abrir o texto') + (pdfs.length &gt; 1 ? ' · ' + (f.n || '') : ''));
+      // o vídeo começa e flutua por cima do texto, que abre em outra aba
+      b.addEventListener('click', () =&gt; { if (flut) { try { v.play(); } catch (_) {} flutuar(v); } });
+      box.append(b);
+    });
+  } else box.append(botao(c.t, null));
+  $('ldica').textContent = flut
+    ? 'O vídeo fica numa janelinha flutuante por cima do texto: dá para arrastar, pausar e voltar trechos enquanto lê. Para fechar, toque no X da janelinha. Se ela não aparecer, volte a esta aba e toque no ícone de imagem sobre imagem do vídeo.'
+    : 'Neste aparelho o vídeo não flutua sobre o texto. No celular, toque em tela cheia no vídeo e use o botão de imagem sobre imagem, se houver, ou alterne entre esta aba e a do texto. No computador, deixe as duas janelas lado a lado.';
+  window.scrollTo(0, 0);
+}
 function mostrar(x, prof) {
-  for (const id of ['f', 'fp', 'tit', 'inicio', 'lista']) $(id).hidden = true;
+  fecharLeitor();
+  for (const id of ['f', 'fp', 'tit', 'inicio', 'lista', 'leitor']) $(id).hidden = true;
   $('res').hidden = false; $('sair').hidden = false; $('voltar').hidden = !prof;
   for (const id of ['profs', 'docs', 'acess']) $(id).innerHTML = '';
   $('acessWrap').hidden = true;
@@ -304,16 +370,23 @@ function mostrar(x, prof) {
     const g = el('div', { class: 'grupo' });
     if (!c.l.length) g.append(botao(c.t, null));
     c.l.forEach((f) =&gt; g.append(botao(c.t, f, c.l.length &gt; 1 ? f.n : '')));
-    x.a.filter((a) =&gt; a.d === c.s).forEach((a) =&gt; g.append(botao((a.v ? '▶ Libras · ' : '♿ Acessível · ') + c.t, { u: a.u, k: a.k }, a.t, 'acess')));
+    x.a.filter((a) =&gt; capsDe(a).includes(c.s)).forEach((a) =&gt; {
+      if (!a.v) { g.append(botao('♿ Acessível · ' + c.t, { u: a.u, k: a.k }, a.t, 'acess')); return; }
+      const b = el('a', { class: 'btn libras', href: '#' });
+      const t = el('span', {}, '🤟 Ler com Libras · ' + c.t); t.append(el('br'), el('small', { style: 'opacity:.8' }, 'vídeo em Libras junto com o texto'));
+      b.append(t, el('small', {}, 'abrir →'));
+      b.onclick = (ev) =&gt; { ev.preventDefault(); leitor(c, a, x, prof, x.c); };
+      g.append(b);
+    });
     if (c.s === 'DAV' &amp;&amp; EXPO_URL) g.append(botao(c.t + ' (Exposição)', { u: EXPO_URL, k: '' }, '', 'expo'));
     if (c.s === 'DIED' &amp;&amp; PORTF_DIED(x.t)) { g.append(botao(c.t + ' (Portfólio digital)', { u: PORTF_DIED(x.t), k: '' }, '', 'expo')); g.append(el('p', { class: 'leg' }, 'O login e a senha de acesso ao portfólio digital do DIED estão no relatório do DIED.')); }
     $('docs').append(g);
   }
-  const soltos = x.a.filter((a) =&gt; !a.d);
+  const soltos = x.a.filter((a) =&gt; !capsDe(a).length);
   if (soltos.length) { $('acessWrap').hidden = false; soltos.forEach((a) =&gt; $('acess').append(botao((a.v ? '▶ ' : '♿ ') + a.t, { u: a.u, k: a.k }, '', 'acess'))); }
   window.scrollTo(0, 0);
 }
-$('sair').onclick = () =&gt; location.reload();
+$('sair').onclick = () =&gt; { fecharLeitor(); location.reload(); };
 &lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
@@ -437,7 +510,7 @@ function childTokens(st) {
 }
 
 function leftoverTokens(fileName, turma) {
-  const drop = new Set([...GENERIC, ...DEPTS, NAPNE, turma, 'T' + turma, 'TURMA' + turma]);
+  const drop = new Set([...GENERIC, ...DEPTS, NAPNE, 'CAPA', turma, 'T' + turma, 'TURMA' + turma]);
   return tokens(stripExt(fileName)).filter((t) => !drop.has(t) && !PARTICLES.has(t) && !/^\d{1,4}$/.test(t));
 }
 
@@ -470,6 +543,17 @@ function deptOfName(name, deptNames) {
   const n = norm(name);
   for (const d of DEPTS) if (n.includes(norm(deptNames[d]))) return d;
   return null;
+}
+
+// capítulos a que um arquivo do NAPNE se refere, pelo nome: "42_CAPA e DEI_NAPNE_Lyan.mp4" → ['CAPA', 'DEI']
+function refsOf(name, deptNames) {
+  const tk = tokens(name), out = [];
+  if (tk.includes('CAPA')) out.push('CAPA');
+  for (const d of DEPTS) if (tk.includes(d)) out.push(d);
+  if (out.length) return out;
+  const n = norm(name);
+  for (const d of DEPTS) if (n.includes(norm(deptNames[d]))) out.push(d);
+  return out;
 }
 
 
@@ -556,8 +640,8 @@ $('gerar').onclick = async () => {
       let cls = classifyFile(nome, turma, kids);
       if (d === NAPNE && cls.type === 'coletivo') cls = { type: 'nao-associado', motivo: 'arquivo do NAPNE sem o nome da criança' };
       const napne = d === NAPNE || tokens(nome).includes(NAPNE);
-      const ref = d === NAPNE ? deptOfName(nome.replace(/NAPNE/ig, ''), R.deptNames) : d;
-      ((porTurma[turma] = porTurma[turma] || {})[d] = porTurma[turma][d] || { files: [] }).files.push({ nome, u: e.u, cls, napne, ref });
+      const refs = d === NAPNE ? refsOf(stripExt(nome).replace(/NAPNE/ig, ' '), R.deptNames) : [d];
+      ((porTurma[turma] = porTurma[turma] || {})[d] = porTurma[turma][d] || { files: [] }).files.push({ nome, u: e.u, cls, napne, refs });
     }
     for (const t in porTurma) for (const d in porTurma[t]) porTurma[t][d].files.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
     // criptografia: uma chave por (matrícula + código)
@@ -574,7 +658,7 @@ $('gerar').onclick = async () => {
       const c = [{ s: 'CAPA', t: 'Capa e apresentação', l: capa ? [{ u: capa.u, k: capa.p }] : [] }];
       for (const d of DEPTS) c.push({ s: d, t: R.deptNames[d], l: (tree[d] ? tree[d].files : []).filter((f) => mine(f) && !f.napne && DOC_EXT.test(f.nome)).map((f) => ({ u: f.u, k: f.nome, n: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' ') })) });
       const a = [];
-      for (const d in tree) for (const f of tree[d].files) if (f.napne && mine(f)) a.push({ t: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' '), u: f.u, k: f.nome, d: f.ref && f.ref !== NAPNE ? f.ref : null, v: VIDEO_EXT.test(f.nome) });
+      for (const d in tree) for (const f of tree[d].files) if (f.napne && mine(f)) a.push({ t: f.nome.replace(/\.[^.]+$/, '').replace(/_/g, ' '), u: f.u, k: f.nome, ds: f.refs.filter((r) => r !== NAPNE), v: VIDEO_EXT.test(f.nome) });
       const prof = R.teachers[st.turma] || {};
       const p = [...DEPTS, NAPNE].filter((d) => prof[d]).map((d) => [R.deptNames[d], prof[d].split(';').map((x) => x.trim()).filter(Boolean).join(', ')]);
       const dados = { n: st.nome, t: st.turma, p, c, a };
@@ -624,6 +708,13 @@ function relatorio(porTurma, capa) {
     h += '</tr>';
   }
   h += '</table><p class="dica">— = pasta ainda não existe (o responsável vê o botão em cinza). colet. = arquivo sem nome de criança, vale para a turma toda.</p>';
+  const nap = [];
+  for (const t of Object.keys(porTurma)) for (const d in porTurma[t]) for (const f of porTurma[t][d].files) {
+    if (!f.napne || f.cls.type !== 'individual') continue;
+    const k = R.students.get(f.cls.login);
+    nap.push(`Turma ${t} · ${f.nome} → ${k ? k.nome : f.cls.login} · ${f.refs.filter((r) => r !== NAPNE).join(' + ') || 'sem capítulo (aparece em "Acessibilidade")'}${VIDEO_EXT.test(f.nome) ? ' · Libras junto com o texto' : ''}`);
+  }
+  if (nap.length) h += '<p class="ok">Acessibilidade (NAPNE):</p><ul class="dica">' + nap.map((p) => `<li>${esc(p)}</li>`).join('') + '</ul>';
   if (prob.length) h += '<p class="nao">Para conferir:</p><ul class="dica">' + prob.map((p) => `<li>${esc(p)}</li>`).join('') + '</ul><p class="dica">Arquivos não associados não aparecem para ninguém. Corrija o nome no OneDrive, rode o script do a-Shell de novo e gere o portal outra vez.</p>';
   $('rel').innerHTML = h;
 }
