@@ -200,6 +200,7 @@ footer i{display:block;margin-top:2px}
         &lt;li&gt;cada família acessa &lt;b&gt;somente&lt;/b&gt; os documentos da própria criança, com a matrícula e um código de acesso pessoal entregue pela escola;&lt;/li&gt;
         &lt;li&gt;as informações das crianças ficam &lt;b&gt;criptografadas&lt;/b&gt; nesta página e só podem ser abertas com a matrícula e o código corretos;&lt;/li&gt;
         &lt;li&gt;não há cadastro, não usamos cookies e não coletamos dados de quem acessa;&lt;/li&gt;
+        &lt;li&gt;por segurança, o acesso se encerra sozinho após 10 minutos sem uso (ou 30 minutos no total);&lt;/li&gt;
         &lt;li&gt;os documentos são usados exclusivamente para o acompanhamento pedagógico da criança.&lt;/li&gt;
       &lt;/ul&gt;
       &lt;p&gt;O código de acesso é pessoal: não o compartilhe. Em caso de dúvida, procure a coordenação do Campus Realengo III.&lt;/p&gt;
@@ -298,17 +299,19 @@ function listaTurmas() {
 $('voltar').onclick = () =&gt; listaTurmas();
 function el(tag, attrs, txt) { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (txt !== undefined) e.textContent = txt; return e; }
 function comParam(u, k, v) { try { const x = new URL(u); x.searchParams.set(k, v); return x.toString(); } catch (_) { return u; } }
+// o endereço do documento não fica no botão (não dá para copiar com toque longo): só abre ao tocar
+function ligar(a, url, antes) { a.setAttribute('href', '#'); a.setAttribute('role', 'link'); a.addEventListener('click', (ev) =&gt; { ev.preventDefault(); if (antes) antes(); window.open(url, '_blank', 'noopener,noreferrer'); }); return a; }
 // abre no navegador (web=1) e oferece o visualizador online como alternativa (o app do Word não o intercepta)
 function botao(rotulo, f, sub, cls) {
   const box = el('div', { class: 'grupo' });
   if (!f) { const d = el('div', { class: 'btn off' }); d.append(el('span', {}, rotulo), el('small', {}, 'ainda não disponível')); box.append(d); return box; }
-  const a = el('a', { class: 'btn ' + (cls || ''), href: cls === 'expo' ? f.u : comParam(f.u, 'web', '1'), target: '_blank', rel: 'noopener noreferrer' });
+  const a = ligar(el('a', { class: 'btn ' + (cls || '') }), cls === 'expo' ? f.u : comParam(f.u, 'web', '1'));
   const t = el('span', {}); t.append(document.createTextNode(rotulo));
   if (sub) { t.append(el('br')); t.append(el('small', { style: 'opacity:.8' }, sub)); }
   a.append(t, el('small', {}, 'abrir ↗'));
   box.append(a);
   if (/\.(docx?|pptx?|xlsx?)$/i.test(f.k || '')) {
-    const alt = el('a', { class: 'alt', href: 'https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(comParam(f.u, 'download', '1')), target: '_blank', rel: 'noopener noreferrer' }, 'Abriu o app do Word ou não carregou? Toque aqui para ver no navegador');
+    const alt = ligar(el('a', { class: 'alt' }, 'Abriu o app do Word ou não carregou? Toque aqui para ver no navegador'), 'https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(comParam(f.u, 'download', '1')));
     box.append(alt);
   }
   return box;
@@ -339,7 +342,7 @@ function leitor(c, a, x, prof, todos) {
   $('lsub').textContent = (outros.length &gt; 1 ? 'Este vídeo em Libras traduz: ' + outros.join(' e ') : 'Tradução em Libras do texto') + ' · ' + x.n;
   const v = $('lv');
   v.src = comParam(a.u, 'download', '1');
-  v.onerror = () =&gt; { $('lerro').innerHTML = ''; $('lerro').append(document.createTextNode('O vídeo não carregou aqui. '), el('a', { href: a.u, target: '_blank', rel: 'noopener noreferrer', class: 'link' }, 'Abrir o vídeo em outra aba ↗')); $('lerro').style.display = 'block'; };
+  v.onerror = () =&gt; { $('lerro').innerHTML = ''; $('lerro').append(document.createTextNode('O vídeo não carregou aqui. '), ligar(el('a', { class: 'link' }, 'Abrir o vídeo em outra aba ↗'), a.u)); $('lerro').style.display = 'block'; };
   const vel = $('lvel'); vel.innerHTML = '';
   [0.75, 1, 1.25].forEach((r) =&gt; { const b = el('button', { type: 'button', class: r === 1 ? 'on' : '' }, 'Velocidade ' + String(r).replace('.', ',') + 'x'); b.onclick = () =&gt; { v.playbackRate = r; [...vel.children].forEach((k) =&gt; k.classList.toggle('on', k === b)); }; vel.append(b); });
   const box = $('lbtns'); box.innerHTML = '';
@@ -347,9 +350,8 @@ function leitor(c, a, x, prof, todos) {
   const flut = podeFlutuar(v);
   if (pdfs.length) {
     pdfs.forEach((f) =&gt; {
-      const b = el('a', { class: 'btn play', href: comParam(f.u, 'web', '1'), target: '_blank', rel: 'noopener noreferrer' }, (flut ? '▶ Tocar o vídeo e abrir o texto' : '📄 Abrir o texto') + (pdfs.length &gt; 1 ? ' · ' + (f.n || '') : ''));
       // o vídeo começa e flutua por cima do texto, que abre em outra aba
-      b.addEventListener('click', () =&gt; { if (flut) { try { v.play(); } catch (_) {} flutuar(v); } });
+      const b = ligar(el('a', { class: 'btn play' }, (flut ? '▶ Tocar o vídeo e abrir o texto' : '📄 Abrir o texto') + (pdfs.length &gt; 1 ? ' · ' + (f.n || '') : '')), comParam(f.u, 'web', '1'), () =&gt; { if (flut) { try { v.play(); } catch (_) {} flutuar(v); } });
       box.append(b);
     });
   } else box.append(botao(c.t, null));
@@ -386,7 +388,25 @@ function mostrar(x, prof) {
   if (soltos.length) { $('acessWrap').hidden = false; soltos.forEach((a) =&gt; $('acess').append(botao((a.v ? '▶ ' : '♿ ') + a.t, { u: a.u, k: a.k }, '', 'acess'))); }
   window.scrollTo(0, 0);
 }
-$('sair').onclick = () =&gt; { fecharLeitor(); location.reload(); };
+$('sair').onclick = () =&gt; sair('');
+// ---------- Sessão com tempo limite ----------
+// sem uso por SESS_INATIVA ou aberta há mais de SESS_MAX: os dados abertos são apagados e volta à tela de entrada
+const SESS_INATIVA = 10 * 60 * 1000, SESS_MAX = 30 * 60 * 1000;
+let sessIni = 0, sessUlt = 0;
+function sair(motivo) { fecharLeitor(); PROF = null; for (const id of ['profs', 'docs', 'acess', 'turmas', 'lbtns']) { const e = $(id); if (e) e.innerHTML = ''; } location.replace(location.pathname + '?r=' + Date.now() + (motivo ? '#' + motivo : '')); }
+function sessaoAtiva() { return !$('res').hidden || !$('lista').hidden || !$('leitor').hidden; }
+function checarSessao() {
+  if (!sessaoAtiva()) { sessIni = 0; return; }
+  const agora = Date.now();
+  if (!sessIni) { sessIni = agora; sessUlt = agora; return; }
+  if (agora - sessUlt &gt; SESS_INATIVA || agora - sessIni &gt; SESS_MAX) sair('expirou');
+}
+['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) =&gt; addEventListener(ev, () =&gt; { checarSessao(); sessUlt = Date.now(); }, { passive: true }));
+document.addEventListener('visibilitychange', checarSessao);
+$('lv').addEventListener('timeupdate', () =&gt; { if (!$('lv').paused) sessUlt = Date.now(); }); // vídeo em Libras tocando conta como uso
+setInterval(checarSessao, 30000);
+if (location.hash === '#expirou') { erro('Por segurança, a sessão foi encerrada depois de alguns minutos sem uso. Digite a matrícula e o código de novo.'); $('erro').style.background = '#eef2f8'; $('erro').style.color = '#0B2E59'; }
+if (location.search || location.hash) history.replaceState(null, '', location.pathname);
 &lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
