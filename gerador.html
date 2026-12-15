@@ -55,6 +55,8 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     <h2>3. Documento e endereço do portal</h2>
     <div class="dica">Nome do documento (aparece no portal e nos bilhetes). Ex.: DOA I · Parte 1 · 2027</div>
     <input type="text" id="docNome" value="DOA II 2026" style="margin-bottom:10px">
+    <div class="dica">Documentos disponíveis até (a mesma data de validade dos links no script). Aparece como aviso no portal. Deixe em branco para não mostrar.</div>
+    <input type="text" id="validade" value="31/12/2026" style="margin-bottom:10px">
     <div class="dica">É o endereço que vai nos bilhetes. Já vem preenchido com o endereço desta página.</div>
     <input type="text" id="url">
   </div>
@@ -143,6 +145,8 @@ h2{margin:0;color:var(--azul);font-size:1.25rem}
 .grupo{display:grid;gap:6px}
 .alt{font-size:.8rem;color:var(--azul2);padding:0 4px 4px;text-decoration:underline}
 .aviso{font-size:.85rem;color:var(--suave);margin-top:16px;line-height:1.45}
+.prazo{display:inline-block;margin-top:8px;background:#fdecec;color:#8a1c1c;border-radius:8px;font-size:.85rem;padding:5px 12px}
+.aviso-prazo{display:block;margin:14px 0 0;line-height:1.45;padding:10px 12px}
 .btn.libras{background:#fff;color:var(--azul);border:2px solid var(--ouro)}
 .btn.libras:hover{background:#fbf6e6}
 .btn.play{background:var(--ouro);border-color:var(--ouro);color:#1c1c1c;justify-content:center}
@@ -164,6 +168,7 @@ footer i{display:block;margin-top:2px}
     &lt;div class="ei"&gt;na Educação Infantil&lt;/div&gt;
     &lt;div class="ei" style="margin-top:4px"&gt;__DOC__&lt;/div&gt;
     &lt;div class="beta"&gt;piloto · versão beta&lt;/div&gt;
+    &lt;div class="prazo" __VAL_OCULTO__&gt;📅 Documentos disponíveis até &lt;b&gt;__VALIDADE__&lt;/b&gt;&lt;/div&gt;
     &lt;div class="inst"&gt;Colégio Pedro II&lt;/div&gt;
     &lt;div class="campus"&gt;Campus Realengo III&lt;/div&gt;
   &lt;/div&gt;
@@ -221,6 +226,7 @@ footer i{display:block;margin-top:2px}
       &lt;div class="turma" id="turma"&gt;&lt;/div&gt;
       &lt;ul class="profs" id="profs"&gt;&lt;/ul&gt;
     &lt;/div&gt;
+    &lt;div class="prazo aviso-prazo" __VAL_OCULTO__&gt;📅 Os documentos ficam disponíveis neste portal até &lt;b&gt;__VALIDADE__&lt;/b&gt;. Depois dessa data, deixam de abrir. Se quiser guardar uma cópia para a família, baixe cada documento antes dessa data.&lt;/div&gt;
     &lt;div class="sec"&gt;Documentos da avaliação&lt;/div&gt;
     &lt;div class="lista" id="docs"&gt;&lt;/div&gt;
     &lt;div id="acessWrap" hidden&gt;&lt;div class="sec"&gt;Acessibilidade (NAPNE)&lt;/div&gt;&lt;div class="lista" id="acess"&gt;&lt;/div&gt;&lt;/div&gt;
@@ -700,7 +706,9 @@ $('gerar').onclick = async () => {
       D.p = [[b64(iv), b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(pt)))))]];
     }
     const docNome = esc($('docNome').value.trim() || 'DOA');
-    HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D)).split('__DOC__').join(docNome);
+    const validade = esc($('validade').value.trim());
+    HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D)).split('__DOC__').join(docNome)
+      .split('__VALIDADE__').join(validade).split('__VAL_OCULTO__').join(validade ? '' : 'hidden');
     $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` +
       (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
     relatorio(porTurma, capa);
@@ -756,7 +764,7 @@ $('imprimir').onclick = () => {
       <table><tr><td>Site</td><td class="u"><b>${esc(site.replace(/^https?:\/\//, ''))}</b></td></tr>
       <tr><td>Matrícula</td><td><b class="m">${esc(k.login)}</b></td></tr>
       <tr><td>Código</td><td><b class="c">${esc(k.codigo.slice(0, 4) + '-' + k.codigo.slice(4))}</b></td></tr></table>
-      <div class="i">Abra o site, digite a matrícula e o código. O código é pessoal: não compartilhe.</div></div>`;
+      <div class="i">Abra o site, digite a matrícula e o código. O código é pessoal: não compartilhe.${$('validade').value.trim() ? ' Documentos disponíveis até ' + esc($('validade').value.trim()) + '.' : ''}</div></div>`;
   }
   $('bg').innerHTML = h; window.print();
 };

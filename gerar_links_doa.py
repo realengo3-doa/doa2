@@ -28,7 +28,9 @@ CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
 TENANT = "organizations"
 PASTA = "Creir/2026/DOA 2.2026"   # caminho da pasta em "Meus arquivos" (ou rode passando o LINK da pasta)
 LINK_PASTA = ""          # opcional: cole aqui o link da pasta, se ela não estiver em "Meus arquivos"
-VALIDADE = "2027-12-31"  # data em que os links expiram ("" = sem prazo, se a política permitir)
+VALIDADE = "2026-12-31"  # data em que os links expiram ("" = sem prazo, se a política permitir)
+RENOVAR = True           # True: apaga os links "qualquer pessoa" antigos de cada arquivo e cria um novo com a VALIDADE acima
+                         # (os links antigos param de funcionar na hora: gere e publique o portal logo em seguida)
 EXTENSOES = (".docx", ".pdf", ".mp4", ".m4v", ".mov", ".webm")
 SAIDA = "DOA_II_2026_LINKS.csv"
 # =======================================================================
@@ -154,7 +156,28 @@ def filhos(drive, item_id):
         url = j.get("@odata.nextLink")
 
 
+def apagar_links_anonimos(drive, item_id):
+    """remove os links 'qualquer pessoa com o link' que o arquivo já tinha (outros compartilhamentos ficam)."""
+    apagados = 0
+    for p in graph(f"/drives/{drive}/items/{item_id}/permissions").get("value", []):
+        if (p.get("link") or {}).get("scope") != "anonymous":
+            continue
+        url = f"{GRAPH}/drives/{drive}/items/{item_id}/permissions/{p['id']}"
+        for n in range(4):
+            req = urllib.request.Request(url, method="DELETE", headers={"Authorization": "Bearer " + tok["access_token"]})
+            try:
+                urllib.request.urlopen(req, timeout=60).close(); apagados += 1; break
+            except urllib.error.HTTPError as e:
+                if e.code == 404: break
+                if e.code == 401 and n == 0: renovar(); continue
+                if e.code in (429, 500, 502, 503, 504): time.sleep(2 ** (n + 1)); continue
+                raise RuntimeError(f"{e.code} ao apagar link antigo")
+    return apagados
+
+
 def criar_link(drive, item_id):
+    if RENOVAR:
+        apagar_links_anonimos(drive, item_id)
     corpo = {"type": "view", "scope": "anonymous"}
     if VALIDADE:
         corpo["expirationDateTime"] = VALIDADE + "T23:59:59Z"
