@@ -662,6 +662,9 @@ $('gerar').onclick = async () => {
     const ents = lerLinks(linhas).filter((e) => !oculto(e.p, R.ocultos));
     if (!ents.length) throw new Error('A planilha de links não tem nenhum link válido.');
     const capa = ents.find((e) => !e.p.includes('/') && DOC_EXT.test(e.p) && norm(e.p).includes('CAPA_MASTER'));
+    // pasta ENVIOS: PDFs prontos, com a senha do bilhete, que a secretaria baixa (não aparecem para as famílias)
+    const envios = new Map(ents.filter((e) => /^ENVIOS$/.test(norm(e.p.split('/')[0]).trim()) && /\.pdf$/i.test(e.p)).map((e) => [norm(e.p.split('/').pop()), e.u]));
+    const nomeEnvio = (st) => `DOA_II_2026_T${st.turma}_${norm(st.nome).replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '')}.PDF`;
     // organiza por turma e departamento
     const porTurma = {};
     for (const e of ents) {
@@ -703,7 +706,7 @@ $('gerar').onclick = async () => {
       const dados = { n: st.nome, t: st.turma, p, c, a };
       (porProf[st.turma] = porProf[st.turma] || []).push(dados);
       // página da secretaria: nome, código do bilhete e nomes dos PDFs a escolher no OneDrive
-      (porSec[st.turma] = porSec[st.turma] || []).push({ n: st.nome, c: st.codigo, f: c.flatMap((x) => x.l.map((l) => l.k.split('/').pop())) });
+      (porSec[st.turma] = porSec[st.turma] || []).push({ n: st.nome, c: st.codigo, f: c.flatMap((x) => x.l.map((l) => l.k.split('/').pop())), e: envios.get(nomeEnvio(st)) || '' });
       const base = await crypto.subtle.importKey('raw', enc.encode(st.login + '|' + st.codigo), 'PBKDF2', false, ['deriveKey']);
       const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
       const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -737,7 +740,7 @@ $('gerar').onclick = async () => {
     HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D)).split('__DOC__').join(docNome)
       .split('__VALIDADE__').join(validade).split('__VAL_OCULTO__').join(validade ? '' : 'hidden');
     $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` +
-      (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (D.s ? `<br>Página da secretaria: ${D.s.length} acesso(s) (${secAcessos.map((p) => esc(p[0])).join(', ')})` : '<br><span class="nao">Sem acesso à página da secretaria.</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
+      (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (D.s ? `<br>Página da secretaria: ${D.s.length} acesso(s) (${secAcessos.map((p) => esc(p[0])).join(', ')}) · ${Object.values(porSec).flat().filter((k) => k.e).length} PDF(s) prontos na pasta ENVIOS` : '<br><span class="nao">Sem acesso à página da secretaria.</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
     relatorio(porTurma, capa);
     bilhetesUI();
     $('saida').hidden = false; $('saida').scrollIntoView({ behavior: 'smooth' });

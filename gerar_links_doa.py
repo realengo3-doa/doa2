@@ -189,13 +189,15 @@ def _criar(drive, item_id, corpo, versao=GRAPH):
         raise
 
 
-def criar_link(drive, item_id, nome=""):
+def criar_link(drive, item_id, nome="", caminho=""):
     if RENOVAR:
         apagar_links_anonimos(drive, item_id)
     corpo = {"type": "view", "scope": "anonymous"}
     if VALIDADE:
         corpo["expirationDateTime"] = VALIDADE + "T23:59:59Z"
-    if nome.lower().endswith(BLOQUEAR_DOWNLOAD):
+    # pasta ENVIOS: PDFs prontos, já protegidos com a senha do bilhete, que a secretaria precisa baixar
+    envio = "/ENVIOS/" in ("/" + caminho.upper().replace("\\", "/") + "/")
+    if nome.lower().endswith(BLOQUEAR_DOWNLOAD) and not envio:
         bloq = dict(corpo, type="blocksDownload")
         for versao in (GRAPH, GRAPH.replace("/v1.0", "/beta")):
             try:
@@ -244,7 +246,7 @@ def main():
             if it["name"].startswith("~$") or not it["name"].lower().endswith(EXTENSOES):
                 continue
             try:
-                link = criar_link(drive, it["id"], it["name"])
+                link = criar_link(drive, it["id"], it["name"], c)
                 linhas.append([c, link, it.get("lastModifiedDateTime", ""), it.get("size", 0)])
                 print(f"✔ {len(linhas):4d}  {c}")
             except RuntimeError as e:
