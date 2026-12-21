@@ -71,6 +71,13 @@ table{border-collapse:collapse;width:100%;font-size:.85rem}th,td{border:1px soli
     <div class="dica" style="margin-top:6px">Anote o login e a senha: eles não ficam guardados em lugar nenhum. Para trocar a senha, gere o portal de novo.</div>
   </div>
   <div class="card">
+    <h2>4b. Página da SECRETARIA (PDF da família)</h2>
+    <div class="dica">Quem entra em <b>secretaria.html</b> vê a lista de crianças e os <b>códigos dos bilhetes</b>, para gerar o PDF com senha. Por enquanto, o login e a senha do PROFESSOR acima também entram lá. Se quiser, crie abaixo acessos próprios (secretaria e quem tem plenos poderes), um por linha, no formato <b>login;senha</b>. Senhas com no mínimo 10 caracteres.</div>
+    <label class="dica" for="secAcessos" style="display:block;margin-top:8px">Acessos extras da secretaria (opcional)</label>
+    <textarea id="secAcessos" rows="3" autocapitalize="none" autocomplete="off" style="width:100%;font:inherit;padding:8px;border:1px solid #d9dee7;border-radius:8px" placeholder="secretaria;senha-forte-aqui&#10;direcao;outra-senha-forte"></textarea>
+    <label class="dica" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="secProf" checked> O acesso PROFESSOR também entra na página da secretaria</label>
+  </div>
+  <div class="card">
     <button class="btn" id="gerar">Gerar portal</button>
     <div id="prog"></div>
   </div>
@@ -672,7 +679,13 @@ $('gerar').onclick = async () => {
     for (const t in porTurma) for (const d in porTurma[t]) porTurma[t][d].files.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
     // criptografia: uma chave por (matrícula + código)
     const salt = crypto.getRandomValues(new Uint8Array(16)), IT = 210000;
-    const enc = new TextEncoder(), entradas = [], semCodigo = [], porProf = {};
+    const enc = new TextEncoder(), entradas = [], semCodigo = [], porProf = {}, porSec = {};
+    // acessos da página da secretaria: linhas "login;senha" + (opcional) o acesso PROFESSOR
+    const secAcessos = $('secAcessos').value.split('\n').map((l) => l.split(';')).filter((p) => p.length >= 2 && p[0].trim())
+      .map((p) => [p[0].trim().toLowerCase(), p.slice(1).join(';').trim()]);
+    const secCurta = secAcessos.find((p) => p[1].length < 10);
+    if (secCurta) throw new Error(`A senha do acesso "${secCurta[0]}" da secretaria precisa ter pelo menos 10 caracteres.`);
+    if ($('secProf').checked && profL && profS) secAcessos.unshift([profL, profS]);
     const alunos = [...R.students.values()];
     let n = 0;
     for (const st of alunos) {
@@ -689,6 +702,8 @@ $('gerar').onclick = async () => {
       const p = [...DEPTS, NAPNE].filter((d) => prof[d]).map((d) => [R.deptNames[d], prof[d].split(';').map((x) => x.trim()).filter(Boolean).join(', ')]);
       const dados = { n: st.nome, t: st.turma, p, c, a };
       (porProf[st.turma] = porProf[st.turma] || []).push(dados);
+      // página da secretaria: nome, código do bilhete e nomes dos PDFs a escolher no OneDrive
+      (porSec[st.turma] = porSec[st.turma] || []).push({ n: st.nome, c: st.codigo, f: c.flatMap((x) => x.l.map((l) => l.k.split('/').pop())) });
       const base = await crypto.subtle.importKey('raw', enc.encode(st.login + '|' + st.codigo), 'PBKDF2', false, ['deriveKey']);
       const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
       const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -705,12 +720,24 @@ $('gerar').onclick = async () => {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       D.p = [[b64(iv), b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(pt)))))]];
     }
+    if (secAcessos.length) {
+      $('prog').textContent = 'Criando os acessos da secretaria…';
+      const capaNome = capa ? capa.p.split('/').pop() : '';
+      const pt = enc.encode(JSON.stringify({ capa: capaNome, t: Object.keys(porSec).sort((a, b) => a - b).map((t) => ({ t, a: porSec[t].sort((x, y) => x.n.localeCompare(y.n, 'pt-BR')) })) }));
+      D.s = [];
+      for (const [l, s] of secAcessos) { // uma cópia cifrada por acesso: login + senha de cada um
+        const base = await crypto.subtle.importKey('raw', enc.encode('SECRETARIA|' + l + '|' + s), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: IT, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        D.s.push([b64(iv), b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt)))]);
+      }
+    }
     const docNome = esc($('docNome').value.trim() || 'DOA');
     const validade = esc($('validade').value.trim());
     HTML = $('tpl').value.replace('__DADOS__', () => JSON.stringify(D)).split('__DOC__').join(docNome)
       .split('__VALIDADE__').join(validade).split('__VAL_OCULTO__').join(validade ? '' : 'hidden');
     $('prog').innerHTML = `<span class="ok">✔ Portal gerado: ${entradas.length} crianças protegidas.</span>` +
-      (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
+      (D.p ? `<br>Acesso PROFESSOR criado · login: <b>${esc(profL)}</b> · senha: <b>${esc(profS)}</b> (anote!)` : '<br><span class="nao">Sem acesso PROFESSOR (senha em branco).</span>') + (D.s ? `<br>Página da secretaria: ${D.s.length} acesso(s) (${secAcessos.map((p) => esc(p[0])).join(', ')})` : '<br><span class="nao">Sem acesso à página da secretaria.</span>') + (semCodigo.length ? `<br><span class="nao">Sem código na planilha (ficaram de fora): ${semCodigo.map(esc).join(', ')}</span>` : '');
     relatorio(porTurma, capa);
     bilhetesUI();
     $('saida').hidden = false; $('saida').scrollIntoView({ behavior: 'smooth' });
